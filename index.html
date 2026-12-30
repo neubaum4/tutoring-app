@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=30"></script>
+<script src="./supabase-adapter.js?v=31"></script>
 <script>
 (function() {
   "use strict";
@@ -2025,20 +2025,66 @@
 
   const ALL_LESSONS_CACHE_KEY = "gwaoe_all_lessons_v1";
   const STUDENT_BUNDLE_PREFIX = "gwaoe_bundle_v1_";
+  const memBundleCache = new Map();
+  let memAllLessons = null;
+  let prefetchStarted = false;
+
+  function prefetchAllTabsInBackground() {
+    if (prefetchStarted || state.role !== "owner") return;
+    prefetchStarted = true;
+    const ids = (state.students || []).map(s => Number(s.id)).filter(Boolean);
+    setTimeout(() => {
+      // Prefetch all-lessons quietly
+      api("api/all-lessons").then(data => {
+        if (data && Array.isArray(data.lessons)) {
+          memAllLessons = data.lessons;
+          try { localStorage.setItem(ALL_LESSONS_CACHE_KEY, JSON.stringify(data.lessons)); } catch (e) {}
+        }
+      }).catch(() => {});
+      // Prefetch every student bundle in parallel quietly
+      ids.forEach(sid => {
+        if (sid === Number(state.selectedStudentId) && state.studentBundle && state.studentBundle.student) {
+          memBundleCache.set(sid, state.studentBundle);
+          try { localStorage.setItem(STUDENT_BUNDLE_PREFIX + sid, JSON.stringify(state.studentBundle)); } catch (e) {}
+          return;
+        }
+        api(`api/students/${sid}`).then(data => {
+          if (!data || !data.student) return;
+          const b = {
+            student: data.student,
+            lessons: data.lessons || [],
+            homeworks: data.homeworks || [],
+            daily_items: data.daily_items || [],
+            daily_logs: data.daily_logs || [],
+            grades: data.grades || [],
+          };
+          memBundleCache.set(sid, b);
+          try { localStorage.setItem(STUDENT_BUNDLE_PREFIX + sid, JSON.stringify(b)); } catch (e) {}
+        }).catch(() => {});
+      });
+    }, 150);
+  }
 
   async function loadAllLessons(skipRender) {
     if (!skipRender) {
-      try {
-        const cached = JSON.parse(localStorage.getItem(ALL_LESSONS_CACHE_KEY) || "null");
-        if (Array.isArray(cached)) {
-          state.allLessons = cached;
-          render();
-        }
-      } catch (e) {}
+      if (Array.isArray(memAllLessons)) {
+        state.allLessons = memAllLessons;
+        render();
+      } else {
+        try {
+          const cached = JSON.parse(localStorage.getItem(ALL_LESSONS_CACHE_KEY) || "null");
+          if (Array.isArray(cached)) {
+            memAllLessons = cached;
+            state.allLessons = cached;
+            render();
+          }
+        } catch (e) {}
+      }
     }
     try {
       const data = await api("api/all-lessons");
       state.allLessons = data.lessons || [];
+      memAllLessons = state.allLessons;
       try { localStorage.setItem(ALL_LESSONS_CACHE_KEY, JSON.stringify(state.allLessons)); } catch (e) {}
       if (!skipRender && state.adminViewAll) render();
     } catch (err) {
@@ -2052,13 +2098,19 @@
     state.selectedStudentId = sid;
     sessionStorage.setItem("tutoring_student_id", String(sid));
     if (!skipRender) {
-      try {
-        const cached = JSON.parse(localStorage.getItem(STUDENT_BUNDLE_PREFIX + sid) || "null");
-        if (cached && cached.student) {
-          state.studentBundle = cached;
-          render();
-        }
-      } catch (e) {}
+      if (memBundleCache.has(sid)) {
+        state.studentBundle = memBundleCache.get(sid);
+        render();
+      } else {
+        try {
+          const cached = JSON.parse(localStorage.getItem(STUDENT_BUNDLE_PREFIX + sid) || "null");
+          if (cached && cached.student) {
+            memBundleCache.set(sid, cached);
+            state.studentBundle = cached;
+            render();
+          }
+        } catch (e) {}
+      }
     }
     try {
       const data = await api(`api/students/${sid}`);
@@ -2070,6 +2122,7 @@
         daily_logs: data.daily_logs || [],
         grades: data.grades || [],
       };
+      memBundleCache.set(sid, bundle);
       try { localStorage.setItem(STUDENT_BUNDLE_PREFIX + sid, JSON.stringify(bundle)); } catch (e) {}
       if (state.selectedStudentId === sid) {
         state.studentBundle = bundle;
@@ -4943,7 +4996,7 @@
       ]));
       return;
     }
-    if (state.role === "owner") renderOwner(root);
+    if (state.role === "owner") { prefetchAllTabsInBackground(); renderOwner(root); }
     else renderMember(root);
   }
 
