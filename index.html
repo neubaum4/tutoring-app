@@ -1777,7 +1777,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=21"></script>
+<script src="./supabase-adapter.js?v=22"></script>
 <script>
 (function() {
   "use strict";
@@ -1814,7 +1814,7 @@
     studentBundle: null,
     reportDays: Number(sessionStorage.getItem("tutoring_report_days")) || 14,
     gradeFilter: sessionStorage.getItem("tutoring_grade_filter") || "all",
-    activeTab: sessionStorage.getItem("tutoring_tab") || "grades",
+    activeTab: sessionStorage.getItem("tutoring_tab") || "daily",
     selectedDate: todayISO(),
     selectedLessonDate: todayISO(),
     lessonViewMode: sessionStorage.getItem("tutoring_lesson_view") || "calendar",
