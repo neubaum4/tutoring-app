@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=33"></script>
+<script src="./supabase-adapter.js?v=34"></script>
 <script>
 (function() {
   "use strict";
@@ -4894,13 +4894,84 @@
             el("button", { class: "btn-icon", "aria-label": "학생 정보 수정", onClick: () => openStudentSheet(st) }, [icon("pencil", 16)]),
           ]),
         ]),
-        el("div", { class: "info-strip" }, [
-          el("div", null, [
-            el("div", { class: "code-label", text: "학생 전용 입장 코드 (길게 눌러 복사)" }),
+        (() => {
+          const inviteUrl = `${window.location.origin}/?code=${encodeURIComponent(st.join_code || "")}`;
+          const inviteText = `[과외숙제했나요?] ${st.name} 학생 초대장이에요!\n아래 링크로 들어가서 학생으로 가입한 뒤, 입장 코드를 입력하면 바로 연결돼요.\n\n링크: ${inviteUrl}\n입장 코드: ${st.join_code}`;
+          const copyInvite = async () => {
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(inviteText);
+              } else {
+                const ta = document.createElement("textarea");
+                ta.value = inviteText;
+                ta.style.cssText = "position:fixed;opacity:0;";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+              }
+              showToast("초대 링크와 코드를 복사했어요!");
+            } catch (_) {
+              showToast(`입장 코드: ${st.join_code}`);
+            }
+          };
+          const shareInvite = async (e) => {
+            e.stopPropagation();
+            if (navigator.share) {
+              try {
+                await navigator.share({ title: "과외숙제했나요? 초대장", text: inviteText, url: inviteUrl });
+                return;
+              } catch (err) {
+                if (err && err.name === "AbortError") return;
+              }
+            }
+            await copyInvite();
+          };
+          let pressTimer = null;
+          let longPressed = false;
+          const codeBox = el("div", {
+            style: "cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;flex:1;min-width:0;",
+            onContextmenu: (e) => { e.preventDefault(); },
+            onTouchstart: () => {
+              longPressed = false;
+              clearTimeout(pressTimer);
+              pressTimer = setTimeout(() => {
+                longPressed = true;
+                if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
+                copyInvite();
+              }, 420);
+            },
+            onTouchend: () => clearTimeout(pressTimer),
+            onTouchmove: () => clearTimeout(pressTimer),
+            onTouchcancel: () => clearTimeout(pressTimer),
+            onMousedown: () => {
+              longPressed = false;
+              clearTimeout(pressTimer);
+              pressTimer = setTimeout(() => {
+                longPressed = true;
+                copyInvite();
+              }, 420);
+            },
+            onMouseup: () => clearTimeout(pressTimer),
+            onMouseleave: () => clearTimeout(pressTimer),
+            onClick: () => {
+              if (longPressed) { longPressed = false; return; }
+              copyInvite();
+            },
+          }, [
+            el("div", { class: "code-label", text: "입장 코드 · 꾹 눌러 초대 링크 복사" }),
             el("div", { class: "code-value", text: st.join_code }),
-          ]),
-          el("span", { class: "badge badge-neutral", text: "1인 1코드" }),
-        ]),
+          ]);
+          return el("div", { class: "info-strip", style: "gap:10px;align-items:center;" }, [
+            codeBox,
+            el("button", {
+              type: "button",
+              text: "초대 전송",
+              style: "border:none;border-radius:10px;background:#EBF4FF;color:#3182F6;font-size:12.5px;font-weight:700;padding:8px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0;",
+              onClick: shareInvite,
+            }),
+          ]);
+        })(),
         st.memo ? el("div", { class: "memo-box", text: `비공개 메모: ${st.memo}` }) : null,
       ]));
 
@@ -4925,9 +4996,22 @@
     root.appendChild(layout);
   }
 
+  try {
+    const _inviteParam = new URLSearchParams(window.location.search).get("code");
+    if (_inviteParam && _inviteParam.trim()) {
+      localStorage.setItem("gwaoe_invite_code_v1", _inviteParam.trim().toUpperCase().slice(0, 8));
+    }
+  } catch (_) {}
+
   function renderMemberGate(root) {
+    let savedInvite = "";
+    try {
+      const p = new URLSearchParams(window.location.search).get("code");
+      savedInvite = (p || localStorage.getItem("gwaoe_invite_code_v1") || "").trim().toUpperCase().slice(0, 8);
+    } catch (_) {}
     const codeInput = el("input", {
       class: "input code-input", type: "text", maxlength: "8", placeholder: "예: AB3K92", autocomplete: "off",
+      value: savedInvite,
     });
     const submitBtn = el("button", {
       class: "btn-primary", style: "width:100%;border-radius:14px;min-height:48px;", text: "내 수업·숙제 탭 열기",
@@ -4937,6 +5021,7 @@
         submitBtn.disabled = true;
         try {
           await api("api/claim", { method: "POST", body: { code } });
+          try { localStorage.removeItem("gwaoe_invite_code_v1"); } catch (_) {}
           showToast("연결되었어요!");
           await loadMe(false);
         } catch (err) {
