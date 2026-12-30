@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=31"></script>
+<script src="./supabase-adapter.js?v=32"></script>
 <script>
 (function() {
   "use strict";
@@ -2026,8 +2026,11 @@
   const ALL_LESSONS_CACHE_KEY = "gwaoe_all_lessons_v1";
   const STUDENT_BUNDLE_PREFIX = "gwaoe_bundle_v1_";
   const memBundleCache = new Map();
+  const memBundleTs = new Map();
   let memAllLessons = null;
+  let memAllLessonsTs = 0;
   let prefetchStarted = false;
+  const TAB_FRESH_MS = 30000;
 
   function prefetchAllTabsInBackground() {
     if (prefetchStarted || state.role !== "owner") return;
@@ -2038,6 +2041,7 @@
       api("api/all-lessons").then(data => {
         if (data && Array.isArray(data.lessons)) {
           memAllLessons = data.lessons;
+          memAllLessonsTs = Date.now();
           try { localStorage.setItem(ALL_LESSONS_CACHE_KEY, JSON.stringify(data.lessons)); } catch (e) {}
         }
       }).catch(() => {});
@@ -2045,6 +2049,7 @@
       ids.forEach(sid => {
         if (sid === Number(state.selectedStudentId) && state.studentBundle && state.studentBundle.student) {
           memBundleCache.set(sid, state.studentBundle);
+          memBundleTs.set(sid, Date.now());
           try { localStorage.setItem(STUDENT_BUNDLE_PREFIX + sid, JSON.stringify(state.studentBundle)); } catch (e) {}
           return;
         }
@@ -2059,6 +2064,7 @@
             grades: data.grades || [],
           };
           memBundleCache.set(sid, b);
+          memBundleTs.set(sid, Date.now());
           try { localStorage.setItem(STUDENT_BUNDLE_PREFIX + sid, JSON.stringify(b)); } catch (e) {}
         }).catch(() => {});
       });
@@ -2070,6 +2076,7 @@
       if (Array.isArray(memAllLessons)) {
         state.allLessons = memAllLessons;
         render();
+        if (Date.now() - memAllLessonsTs < TAB_FRESH_MS) return;
       } else {
         try {
           const cached = JSON.parse(localStorage.getItem(ALL_LESSONS_CACHE_KEY) || "null");
@@ -2085,6 +2092,7 @@
       const data = await api("api/all-lessons");
       state.allLessons = data.lessons || [];
       memAllLessons = state.allLessons;
+      memAllLessonsTs = Date.now();
       try { localStorage.setItem(ALL_LESSONS_CACHE_KEY, JSON.stringify(state.allLessons)); } catch (e) {}
       if (!skipRender && state.adminViewAll) render();
     } catch (err) {
@@ -2101,6 +2109,7 @@
       if (memBundleCache.has(sid)) {
         state.studentBundle = memBundleCache.get(sid);
         render();
+        if (Date.now() - (memBundleTs.get(sid) || 0) < TAB_FRESH_MS) return;
       } else {
         try {
           const cached = JSON.parse(localStorage.getItem(STUDENT_BUNDLE_PREFIX + sid) || "null");
@@ -2123,6 +2132,7 @@
         grades: data.grades || [],
       };
       memBundleCache.set(sid, bundle);
+      memBundleTs.set(sid, Date.now());
       try { localStorage.setItem(STUDENT_BUNDLE_PREFIX + sid, JSON.stringify(bundle)); } catch (e) {}
       if (state.selectedStudentId === sid) {
         state.studentBundle = bundle;
