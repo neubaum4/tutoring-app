@@ -788,11 +788,37 @@
   window.addEventListener("DOMContentLoaded", async () => {
     const hash = window.location.hash || "";
     const search = window.location.search || "";
-    const hasOAuthReturn = hash.includes("access_token=") || search.includes("code=");
+    const hashParams = new URLSearchParams(hash.replace(/^#/, ""));
+    const searchParams = new URLSearchParams(search);
+
+    // 1) If Supabase returned an OAuth error in URL, show it visibly instead of failing silently
+    const oauthErr = hashParams.get("error_description") || searchParams.get("error_description") || hashParams.get("error") || searchParams.get("error");
+    if (oauthErr) {
+      mountAuthOverlay();
+      const msgEl = document.getElementById("sb-msg");
+      if (msgEl) { msgEl.style.color = "#DC2626"; msgEl.textContent = "로그인 오류: " + decodeURIComponent(oauthErr.replace(/\+/g, " ")); }
+      return;
+    }
+
+    // 2) Explicitly hydrate session from implicit hash tokens if present
+    const hAccess = hashParams.get("access_token");
+    const hRefresh = hashParams.get("refresh_token");
+    if (hAccess && hRefresh) {
+      try {
+        const { data: setRes, error: setErr } = await sb.auth.setSession({ access_token: hAccess, refresh_token: hRefresh });
+        if (!setErr && setRes && setRes.session) {
+          onAuthenticated(setRes.session);
+          return;
+        }
+      } catch (_) {}
+    }
+
+    // 3) Explicitly check existing session (and wait briefly on PKCE ?code= return)
+    const hasOAuthReturn = Boolean(hAccess) || searchParams.has("code");
     const { data: sData } = await sb.auth.getSession();
     let session = (sData && sData.session) || null;
     if (!session && hasOAuthReturn) {
-      await new Promise((r) => setTimeout(r, 800));
+      await new Promise((r) => setTimeout(r, 1200));
       const { data: sData2 } = await sb.auth.getSession();
       session = (sData2 && sData2.session) || null;
     }
