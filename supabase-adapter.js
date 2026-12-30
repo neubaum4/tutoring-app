@@ -554,7 +554,7 @@
       appEl.parentNode.insertBefore(bar, appEl);
       bar.style.maxWidth = "960px";
       bar.style.margin = "0 auto";
-      bar.style.padding = "10px 18px 0";
+      bar.style.padding = "max(12px, env(safe-area-inset-top)) 18px 0";
       bar.style.background = "#F2F4F6";
     } else {
       document.body.appendChild(bar);
