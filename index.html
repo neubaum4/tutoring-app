@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=29"></script>
+<script src="./supabase-adapter.js?v=30"></script>
 <script>
 (function() {
   "use strict";
@@ -2023,11 +2023,24 @@
     }
   }
 
+  const ALL_LESSONS_CACHE_KEY = "gwaoe_all_lessons_v1";
+  const STUDENT_BUNDLE_PREFIX = "gwaoe_bundle_v1_";
+
   async function loadAllLessons(skipRender) {
+    if (!skipRender) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(ALL_LESSONS_CACHE_KEY) || "null");
+        if (Array.isArray(cached)) {
+          state.allLessons = cached;
+          render();
+        }
+      } catch (e) {}
+    }
     try {
       const data = await api("api/all-lessons");
       state.allLessons = data.lessons || [];
-      if (!skipRender) render();
+      try { localStorage.setItem(ALL_LESSONS_CACHE_KEY, JSON.stringify(state.allLessons)); } catch (e) {}
+      if (!skipRender && state.adminViewAll) render();
     } catch (err) {
       showToast(err.message);
     }
@@ -2035,11 +2048,21 @@
 
   async function loadStudentDetail(studentId, skipRender) {
     if (!studentId) return;
+    const sid = Number(studentId);
+    state.selectedStudentId = sid;
+    sessionStorage.setItem("tutoring_student_id", String(sid));
+    if (!skipRender) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(STUDENT_BUNDLE_PREFIX + sid) || "null");
+        if (cached && cached.student) {
+          state.studentBundle = cached;
+          render();
+        }
+      } catch (e) {}
+    }
     try {
-      const data = await api(`api/students/${studentId}`);
-      state.selectedStudentId = studentId;
-      sessionStorage.setItem("tutoring_student_id", String(studentId));
-      state.studentBundle = {
+      const data = await api(`api/students/${sid}`);
+      const bundle = {
         student: data.student,
         lessons: data.lessons || [],
         homeworks: data.homeworks || [],
@@ -2047,7 +2070,11 @@
         daily_logs: data.daily_logs || [],
         grades: data.grades || [],
       };
-      if (!skipRender) render();
+      try { localStorage.setItem(STUDENT_BUNDLE_PREFIX + sid, JSON.stringify(bundle)); } catch (e) {}
+      if (state.selectedStudentId === sid) {
+        state.studentBundle = bundle;
+        if (!skipRender && !state.adminViewAll) render();
+      }
     } catch (err) {
       showToast(err.message);
     }
