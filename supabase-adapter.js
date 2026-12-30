@@ -467,12 +467,17 @@
   }
 
   function mountLogoutChip() {
-    if (document.getElementById("sb-logout-btn")) return;
+    if (document.getElementById("sb-inline-bar")) return;
+
+    const bar = document.createElement("div");
+    bar.id = "sb-inline-bar";
+    bar.style.cssText = "display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 2px 6px;font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;";
 
     const pushBtn = document.createElement("button");
     pushBtn.id = "sb-push-btn";
+    pushBtn.type = "button";
     pushBtn.textContent = "🔔 알림 켜기";
-    pushBtn.style.cssText = "position:fixed;bottom:14px;right:92px;z-index:900;border:1px solid rgba(0,122,255,0.25);background:#fff;color:#007AFF;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,0.08);cursor:pointer;";
+    pushBtn.style.cssText = "border:none;background:transparent;color:#6B7684;font-size:12px;font-weight:600;padding:4px 2px;cursor:pointer;";
 
     async function refreshPushLabel() {
       try {
@@ -481,8 +486,7 @@
         const sub = await reg.pushManager.getSubscription();
         if (sub && Notification.permission === "granted") {
           pushBtn.textContent = "🔔 알림 켜짐";
-          pushBtn.style.background = "#007AFF";
-          pushBtn.style.color = "#FFFFFF";
+          pushBtn.style.color = "#3182F6";
         }
       } catch (e) {}
     }
@@ -519,25 +523,42 @@
         }, { onConflict: "endpoint" });
         if (error) { alert("알림 저장 실패: " + error.message); return; }
         pushBtn.textContent = "🔔 알림 켜짐";
-        pushBtn.style.background = "#007AFF";
-        pushBtn.style.color = "#FFFFFF";
+        pushBtn.style.color = "#3182F6";
         alert("숙제 리마인드 알림이 켜졌어요!");
       } catch (err) {
         alert("알림 설정 중 오류: " + (err.message || err));
       }
     };
-    document.body.appendChild(pushBtn);
+
+    const sep = document.createElement("span");
+    sep.textContent = "·";
+    sep.style.cssText = "color:#CBD5E1;font-size:12px;";
 
     const btn = document.createElement("button");
     btn.id = "sb-logout-btn";
+    btn.type = "button";
     btn.textContent = "로그아웃";
-    btn.style.cssText = "position:fixed;bottom:14px;right:14px;z-index:900;border:1px solid rgba(0,122,255,0.25);background:#fff;color:#007AFF;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,0.08);cursor:pointer;";
+    btn.style.cssText = "border:none;background:transparent;color:#8B95A1;font-size:12px;font-weight:600;padding:4px 2px;cursor:pointer;";
     btn.onclick = async () => {
       await sb.auth.signOut();
       sessionStorage.clear();
       window.location.reload();
     };
-    document.body.appendChild(btn);
+
+    bar.appendChild(pushBtn);
+    bar.appendChild(sep);
+    bar.appendChild(btn);
+
+    const appEl = document.getElementById("app");
+    if (appEl && appEl.parentNode) {
+      appEl.parentNode.insertBefore(bar, appEl);
+      bar.style.maxWidth = "960px";
+      bar.style.margin = "0 auto";
+      bar.style.padding = "10px 18px 0";
+      bar.style.background = "#F2F4F6";
+    } else {
+      document.body.appendChild(bar);
+    }
   }
 
   window.addEventListener("DOMContentLoaded", async () => {
