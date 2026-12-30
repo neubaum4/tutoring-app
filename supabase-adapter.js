@@ -388,7 +388,7 @@
     wrap.innerHTML = `
       <div style="width:100%;max-width:380px;background:#fff;border-radius:20px;padding:24px 20px;box-shadow:0 10px 30px rgba(0,0,0,0.08);display:flex;flex-direction:column;gap:14px;">
         <div style="text-align:center;">
-          <div style="font-size:22px;font-weight:800;color:#111827;">과외 숙제했어요?</div>
+          <div style="font-size:22px;font-weight:800;color:#111827;">과외숙제했나요?</div>
           <div style="font-size:13px;color:#6B7280;margin-top:4px;">실시간 동기화 · 학생별 비공개 보호</div>
         </div>
         <div style="display:flex;background:#F2F2F7;border-radius:10px;padding:3px;gap:3px;">

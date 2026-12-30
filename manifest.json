@@ -1,6 +1,6 @@
 {
-  "name": "과외 숙제했어요?",
-  "short_name": "과외숙제",
+  "name": "과외숙제했나요?",
+  "short_name": "과외숙제했나요?",
   "description": "학생별 수업 일정 · 숙제 인증 · 도장 · 보석 배지 · 성적 추이 관리",
   "start_url": "./index.html",
   "display": "standalone",
