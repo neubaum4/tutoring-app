@@ -1548,21 +1548,157 @@
     }
   }
   /* Clean pure white full-screen app (no macOS traffic-light title bar) */
+  /* ===== Style 3: Toss-inspired airy minimal card UI ===== */
+  :root {
+    --canvas: #F2F4F6 !important;
+    --surface: #FFFFFF !important;
+    --ink: #191F28 !important;
+    --quiet: #6B7684 !important;
+    --muted: #8B95A1 !important;
+    --blue: #3182F6 !important;
+    --blue-bg: #E8F3FF !important;
+    --amber: #3182F6 !important;
+    --amber-bg: #E8F3FF !important;
+    --green: #03B26C !important;
+    --green-bg: #E6F8F0 !important;
+    --line: rgba(0, 27, 55, 0.06) !important;
+    --line-strong: rgba(0, 27, 55, 0.1) !important;
+  }
   html, body {
-    background: #FFFFFF !important;
+    background: #F2F4F6 !important;
+    color: #191F28 !important;
+    letter-spacing: -0.02em;
   }
   .app-shell {
-    background: #FFFFFF !important;
+    background: #F2F4F6 !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     margin: 0 auto !important;
-    padding-top: 12px !important;
+    padding: 16px 16px 104px !important;
   }
   .app-shell::before,
   .app-shell::after {
     display: none !important;
     content: none !important;
+  }
+  .app-title {
+    font-size: 26px !important;
+    font-weight: 800 !important;
+    color: #191F28 !important;
+    letter-spacing: -0.03em !important;
+  }
+  .app-sub {
+    font-size: 13.5px !important;
+    color: #8B95A1 !important;
+  }
+  .card, .daily-card, .report-card, .grade-card {
+    background: #FFFFFF !important;
+    border: none !important;
+    border-radius: 22px !important;
+    box-shadow: none !important;
+    padding: 20px !important;
+  }
+  .card-title {
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    color: #191F28 !important;
+    letter-spacing: -0.025em !important;
+  }
+  .student-tabs-wrap {
+    background: #E5E8EB !important;
+    border: none !important;
+    border-radius: 16px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+  }
+  .student-tab {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 12px !important;
+    color: #6B7684 !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+  .student-tab.active {
+    background: #FFFFFF !important;
+    color: #191F28 !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  }
+  .segmented-3 {
+    background: #E5E8EB !important;
+    border: none !important;
+    border-radius: 14px !important;
+    padding: 4px !important;
+    gap: 2px !important;
+  }
+  .seg-btn {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 11px !important;
+    color: #6B7684 !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+  .seg-btn.active {
+    background: #FFFFFF !important;
+    color: #191F28 !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  }
+  .btn-primary {
+    background: #3182F6 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 14px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+  }
+  .btn-secondary {
+    background: #F2F4F6 !important;
+    color: #333D4B !important;
+    border: none !important;
+    border-radius: 14px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+  .goal-banner {
+    background: #FFFFFF !important;
+    border: none !important;
+    border-radius: 20px !important;
+    box-shadow: none !important;
+    padding: 16px 18px !important;
+  }
+  .streak-wrap, .report-kpi {
+    background: #FFFFFF !important;
+    border: none !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+  }
+  .info-strip {
+    background: #E8F3FF !important;
+    border: none !important;
+    border-radius: 14px !important;
+  }
+  .input, .textarea, .select {
+    background: #F2F4F6 !important;
+    border: 1px solid transparent !important;
+    border-radius: 14px !important;
+  }
+  .input:focus, .textarea:focus, .select:focus {
+    background: #FFFFFF !important;
+    border-color: #3182F6 !important;
+  }
+  .badge-blue {
+    background: #E8F3FF !important;
+    color: #1B64DA !important;
+    border: none !important;
+  }
+  .badge-green {
+    background: #E6F8F0 !important;
+    color: #03985D !important;
+    border: none !important;
   }
 </style>
 </head>
