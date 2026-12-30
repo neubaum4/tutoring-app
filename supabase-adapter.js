@@ -347,17 +347,26 @@
           const stampedIds = new Set((todayLogs || []).filter((l) => l.stamped).map((l) => l.item_id));
           const completed = (activeItems || []).filter((it) => stampedIds.has(it.id)).length;
           if (completed < total) return;
-          await origFetch(`${SUPABASE_URL}/functions/v1/dynamic-handler`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
-            body: JSON.stringify({
-              student_id: item.student_id,
-              student_name: (stInfo && stInfo.name) || "학생",
-              log_date: body.log_date,
-              completed_count: completed,
-              total_count: total,
-            }),
+          const payload = JSON.stringify({
+            mode: "owner_notify",
+            student_id: item.student_id,
+            student_name: (stInfo && stInfo.name) || "학생",
+            log_date: body.log_date,
+            completed_count: completed,
+            total_count: total,
           });
+          await Promise.allSettled([
+            origFetch(`${SUPABASE_URL}/functions/v1/dynamic-handler`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+              body: payload,
+            }),
+            origFetch(`${SUPABASE_URL}/functions/v1/send-homework-reminders`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+              body: payload,
+            }),
+          ]);
         } catch (_) {}
       })();
 

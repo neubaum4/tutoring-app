@@ -13,7 +13,15 @@ function todayKST(): string {
   return kst.toISOString().slice(0, 10);
 }
 
-Deno.serve(async (_req) => {
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+
   try {
     const publicKey = Deno.env.get("VAPID_PUBLIC_KEY") || "";
     const privateKey = Deno.env.get("VAPID_PRIVATE_KEY") || "";
@@ -22,12 +30,69 @@ Deno.serve(async (_req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 
     if (!publicKey || !privateKey) {
-      return new Response(JSON.stringify({ error: "Missing VAPID keys" }), { status: 500 });
+      return new Response(JSON.stringify({ error: "Missing VAPID keys" }), { status: 500, headers: CORS });
     }
 
     webpush.setVapidDetails(subject, publicKey, privateKey);
     const sb = createClient(supabaseUrl, serviceKey);
     const today = todayKST();
+    const reqBody = req.method === "POST" ? await req.json().catch(() => ({})) : {};
+
+    // Instant lock-screen push to teacher (owner) when a student finishes homework
+    if (reqBody && reqBody.mode === "owner_notify") {
+      const studentName = String(reqBody.student_name || "학생");
+      const logDate = String(reqBody.log_date || today);
+      const completed = Number(reqBody.completed_count || 0);
+      const total = Number(reqBody.total_count || 0);
+      const studentId = reqBody.student_id ? Number(reqBody.student_id) : null;
+      const isTest = Boolean(reqBody.test);
+
+      let ownerUserId: string | null = null;
+      if (studentId) {
+        const { data: st } = await sb.from("students").select("owner_id").eq("id", studentId).maybeSingle();
+        if (st && st.owner_id) ownerUserId = st.owner_id;
+      }
+
+      let q = sb.from("push_subscriptions").select("id, user_id, student_id, endpoint, p256dh, auth").eq("enabled", true);
+      if (ownerUserId) {
+        q = q.eq("user_id", ownerUserId);
+      } else {
+        q = q.is("student_id", null);
+      }
+      const { data: ownerSubs, error: oErr } = await q;
+      if (oErr) throw oErr;
+
+      const payload = JSON.stringify({
+        title: "과외숙제했나요?",
+        body: isTest
+          ? "🔔 잠금화면 알림 테스트예요! 잘 울리나요?"
+          : total > 0
+            ? `✅ ${studentName} 학생이 ${logDate} 숙제(${completed}/${total})를 모두 완료했어요!`
+            : `✅ ${studentName} 학생이 ${logDate} 숙제를 업로드했어요!`,
+        url: "./?tab=daily",
+      });
+
+      let sent = 0;
+      let removed = 0;
+      for (const sub of (ownerSubs || [])) {
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            payload
+          );
+          sent++;
+        } catch (err: any) {
+          if (err && (err.statusCode === 404 || err.statusCode === 410)) {
+            await sb.from("push_subscriptions").delete().eq("id", sub.id);
+            removed++;
+          }
+        }
+      }
+      return new Response(
+        JSON.stringify({ ok: true, mode: "owner_notify", sent, removed }),
+        { headers: { ...CORS, "Content-Type": "application/json" } }
+      );
+    }
 
     const { data: subs, error: subErr } = await sb
       .from("push_subscriptions")
