@@ -1577,6 +1577,22 @@
     margin: 0 auto !important;
     padding: 6px 16px 104px !important;
   }
+  .goal-banner {
+    color: #191F28 !important;
+  }
+  .goal-banner .goal-text,
+  .goal-banner strong,
+  .goal-banner span {
+    color: #191F28 !important;
+  }
+  .goal-banner .goal-label {
+    color: #8B95A1 !important;
+  }
+  .goal-banner .goal-edit {
+    background: #EBF4FF !important;
+    color: #3182F6 !important;
+    border: none !important;
+  }
   .app-shell::before,
   .app-shell::after {
     display: none !important;
@@ -1761,7 +1777,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=18"></script>
+<script src="./supabase-adapter.js?v=19"></script>
 <script>
 (function() {
   "use strict";
@@ -2932,7 +2948,37 @@
       const attList = (log && log.attachments && log.attachments.length > 0)
         ? el("div", { class: "att-grid" }, log.attachments.map(att => {
             const canDelete = isOwner || att.uploaded_by_role === "member";
-            const attIcon = att.mime_type.startsWith("image/")
+            const isImg = (att.mime_type || "").startsWith("image/");
+            if (isImg && att.thumb_url) {
+              return el("div", { style: "position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(0,27,55,0.08);background:#F2F4F6;" }, [
+                el("button", {
+                  type: "button",
+                  style: "display:block;width:100%;padding:0;border:none;background:transparent;cursor:pointer;",
+                  onClick: () => openAttachmentPreview(att, true),
+                }, [
+                  el("img", {
+                    src: att.thumb_url,
+                    alt: att.filename || "숙제 사진",
+                    style: "display:block;width:100%;max-height:260px;object-fit:cover;",
+                  }),
+                ]),
+                canDelete ? el("button", {
+                  type: "button",
+                  text: "삭제",
+                  style: "position:absolute;top:8px;right:8px;border:none;background:rgba(25,31,40,0.72);color:#FFFFFF;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;cursor:pointer;backdrop-filter:blur(4px);",
+                  "aria-label": "파일 삭제",
+                  onClick: (e) => {
+                    e.stopPropagation();
+                    openConfirm("파일 삭제", "이 사진을 삭제할까요?", "삭제", async () => {
+                      await api(`api/daily-attachments/${att.id}`, { method: "DELETE" });
+                      showToast("사진을 삭제했어요.");
+                      await loadMe(true);
+                    }, true);
+                  },
+                }) : null,
+              ]);
+            }
+            const attIcon = isImg
               ? "image"
               : (isAudioFile(att.mime_type, att.filename) ? "play" : "link");
             return el("div", { class: "att-item" }, [

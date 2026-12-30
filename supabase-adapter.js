@@ -65,6 +65,19 @@
       sb.from("grades").select("*").eq("student_id", studentId).order("exam_date").order("id"),
     ]);
     if (!st) throw new Error("학생 정보를 찾을 수 없어요.");
+    const imgPaths = [];
+    for (const l of (logs || [])) {
+      for (const a of (l.daily_attachments || [])) {
+        if (a.storage_path && (a.mime_type || "").startsWith("image/")) imgPaths.push(a.storage_path);
+      }
+    }
+    const signedMap = {};
+    if (imgPaths.length > 0) {
+      const { data: signedList } = await sb.storage.from(BUCKET).createSignedUrls(imgPaths, 3600);
+      for (const row of (signedList || [])) {
+        if (row && row.path && row.signedUrl) signedMap[row.path] = row.signedUrl;
+      }
+    }
     const normLogs = (logs || []).map((l) => ({
       ...l,
       attachments: (l.daily_attachments || []).map((a) => ({
@@ -74,6 +87,7 @@
         size_bytes: a.size_bytes,
         uploaded_by_role: a.uploaded_by_role,
         storage_path: a.storage_path,
+        thumb_url: signedMap[a.storage_path] || null,
       })),
     }));
     return {
