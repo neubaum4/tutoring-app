@@ -5,6 +5,16 @@
   const SUPABASE_URL = "https://oeucvrhptzvzyjhlcoye.supabase.co";
   const SUPABASE_KEY = "sb_publishable_avjI7oe5R2FvSdE94YLrdQ_RE3DV_26";
   const BUCKET = "homework-files";
+  const VAPID_PUBLIC_KEY = "BNgIo2t422XJ5XR9wyTZERex1oGSILHxp3Zcj7ew_uwdqZIT8Zzb9cWWj3pCcOaJpfQl8EhkfhBZNPxjlpeUn6Y";
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = atob(base64);
+    const arr = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+    return arr;
+  }
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.__sb = sb;
@@ -458,6 +468,66 @@
 
   function mountLogoutChip() {
     if (document.getElementById("sb-logout-btn")) return;
+
+    const pushBtn = document.createElement("button");
+    pushBtn.id = "sb-push-btn";
+    pushBtn.textContent = "🔔 알림 켜기";
+    pushBtn.style.cssText = "position:fixed;bottom:14px;right:92px;z-index:900;border:1px solid rgba(0,122,255,0.25);background:#fff;color:#007AFF;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,0.08);cursor:pointer;";
+
+    async function refreshPushLabel() {
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub && Notification.permission === "granted") {
+          pushBtn.textContent = "🔔 알림 켜짐";
+          pushBtn.style.background = "#007AFF";
+          pushBtn.style.color = "#FFFFFF";
+        }
+      } catch (e) {}
+    }
+    refreshPushLabel();
+
+    pushBtn.onclick = async () => {
+      if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+        alert("아이폰은 Safari에서 '홈 화면에 추가'한 웹앱으로 열어야 푸시 알림을 켤 수 있어요! (iOS 16.4 이상)");
+        return;
+      }
+      const user = await currentUser();
+      if (!user) return;
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        alert("알림 권한이 허용되지 않았어요. 아이폰 설정 → 알림 → 과외숙제했나요?에서 허용해 주세요.");
+        return;
+      }
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        });
+        const j = sub.toJSON();
+        const { data: linked } = await sb.from("students").select("id").eq("linked_user_id", user.id).maybeSingle();
+        const { error } = await sb.from("push_subscriptions").upsert({
+          user_id: user.id,
+          student_id: linked ? linked.id : null,
+          endpoint: j.endpoint,
+          p256dh: j.keys.p256dh,
+          auth: j.keys.auth,
+          enabled: true,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "endpoint" });
+        if (error) { alert("알림 저장 실패: " + error.message); return; }
+        pushBtn.textContent = "🔔 알림 켜짐";
+        pushBtn.style.background = "#007AFF";
+        pushBtn.style.color = "#FFFFFF";
+        alert("숙제 리마인드 알림이 켜졌어요!");
+      } catch (err) {
+        alert("알림 설정 중 오류: " + (err.message || err));
+      }
+    };
+    document.body.appendChild(pushBtn);
+
     const btn = document.createElement("button");
     btn.id = "sb-logout-btn";
     btn.textContent = "로그아웃";
