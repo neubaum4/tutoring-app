@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=45"></script>
+<script src="./supabase-adapter.js?v=46"></script>
 <script>
 (function() {
   "use strict";
@@ -4880,7 +4880,17 @@
       detailWrap.appendChild(el("div", { class: "card" }, [
         el("div", { class: "card-title-row" }, [
           el("div", { style: "display:flex;align-items:center;gap:10px;min-width:0;" }, [
-            el("span", { class: "dot", style: `width:12px;height:12px;background:${st.color};` }),
+            (() => {
+              const isOnline = Boolean(window.__onlineStudentIds && window.__onlineStudentIds.has(Number(st.id)));
+              return el("span", {
+                class: "dot",
+                "data-presence-dot": String(st.id),
+                title: isOnline ? "앱 사용 중" : "오프라인",
+                style: isOnline
+                  ? "width:12px;height:12px;background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,0.25), 0 0 10px rgba(34,197,94,0.85);transition:background .25s ease, box-shadow .25s ease;"
+                  : "width:12px;height:12px;background:#D1D5DB;box-shadow:none;transition:background .25s ease, box-shadow .25s ease;",
+              });
+            })(),
             el("div", { style: "min-width:0;" }, [
               el("div", { style: "display:flex;align-items:center;gap:7px;flex-wrap:wrap;" }, [
                 el("h2", { class: "card-title", text: st.name }),
@@ -4890,7 +4900,7 @@
             ]),
           ]),
           el("div", { style: "display:flex;align-items:center;gap:6px;" }, [
-            el("span", { class: "badge " + (st.linked ? "badge-green" : "badge-neutral"), text: st.linked ? "연결됨" : "미연결" }),
+            st.linked ? null : el("span", { class: "badge badge-neutral", text: "미연결" }),
             el("button", { class: "btn-icon", "aria-label": "학생 정보 수정", onClick: () => openStudentSheet(st) }, [icon("pencil", 16)]),
           ]),
         ]),

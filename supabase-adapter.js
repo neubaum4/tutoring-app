@@ -153,6 +153,7 @@
         ]);
 
         if (linkedSelf && (!ownStudents || ownStudents.length === 0 || roleMeta === "member")) {
+          startPresence("member", linkedSelf.id);
           const b = await fetchBundle(linkedSelf.id);
           const payload = { role: "member", linked: true, ...b };
           writeMeCache(user.id, payload);
@@ -163,6 +164,7 @@
           writeMeCache(user.id, payload);
           return payload;
         }
+        startPresence("owner", null);
         const students = (ownStudents || []).map((s) => ({ ...s, linked: !!s.linked_user_id }));
         let extra = {};
         if (students.length > 0) {
@@ -765,6 +767,76 @@
       document.body.appendChild(bar);
     }
   }
+
+  window.__onlineStudentIds = window.__onlineStudentIds || new Set();
+  let presenceChannel = null;
+  let trackedStudentId = null;
+
+  function applyPresenceDots() {
+    const onlineSet = window.__onlineStudentIds || new Set();
+    document.querySelectorAll("[data-presence-dot]").forEach((dot) => {
+      const sid = Number(dot.getAttribute("data-presence-dot"));
+      const on = onlineSet.has(sid);
+      dot.style.background = on ? "#22C55E" : "#D1D5DB";
+      dot.style.boxShadow = on
+        ? "0 0 0 3px rgba(34,197,94,0.25), 0 0 10px rgba(34,197,94,0.85)"
+        : "none";
+      dot.title = on ? "앱 사용 중" : "오프라인";
+    });
+  }
+
+  function startPresence(role, studentId) {
+    try {
+      if (!sb.channel) return;
+      if (presenceChannel && (role !== "member" || trackedStudentId === studentId)) {
+        applyPresenceDots();
+        return;
+      }
+      if (presenceChannel) {
+        try { sb.removeChannel(presenceChannel); } catch (_) {}
+        presenceChannel = null;
+      }
+      trackedStudentId = role === "member" ? Number(studentId || 0) : null;
+      const ch = sb.channel("gwaoe-online-v1", {
+        config: { presence: { key: role === "member" && trackedStudentId ? `s_${trackedStudentId}` : `o_${Math.random().toString(36).slice(2, 8)}` } },
+      });
+      ch.on("presence", { event: "sync" }, () => {
+        const next = new Set();
+        const state = ch.presenceState() || {};
+        Object.values(state).forEach((entries) => {
+          (entries || []).forEach((meta) => {
+            if (meta && meta.role === "member" && meta.student_id) {
+              next.add(Number(meta.student_id));
+            }
+          });
+        });
+        window.__onlineStudentIds = next;
+        applyPresenceDots();
+      });
+      ch.subscribe(async (status) => {
+        if (status === "SUBSCRIBED" && role === "member" && trackedStudentId) {
+          try {
+            await ch.track({ role: "member", student_id: trackedStudentId, ts: Date.now() });
+          } catch (_) {}
+        }
+      });
+      presenceChannel = ch;
+    } catch (_) {}
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!presenceChannel || !trackedStudentId) return;
+    if (document.visibilityState === "hidden") {
+      try { presenceChannel.untrack(); } catch (_) {}
+    } else if (document.visibilityState === "visible") {
+      try { presenceChannel.track({ role: "member", student_id: trackedStudentId, ts: Date.now() }); } catch (_) {}
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    if (presenceChannel && trackedStudentId) {
+      try { presenceChannel.untrack(); } catch (_) {}
+    }
+  });
 
   function onAuthenticated(session) {
     if (!session || !session.user) return;
