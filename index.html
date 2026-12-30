@@ -1777,7 +1777,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=24"></script>
+<script src="./supabase-adapter.js?v=25"></script>
 <script>
 (function() {
   "use strict";
@@ -3072,7 +3072,7 @@
       });
 
       const attList = (log && log.attachments && log.attachments.length > 0)
-        ? el("div", { class: "att-grid" }, log.attachments.map(att => {
+        ? el("div", { class: "att-grid", style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;" }, log.attachments.map(att => {
             const canDelete = isOwner || att.uploaded_by_role === "member";
             const isImg = (att.mime_type || "").startsWith("image/");
             if (isImg && (att.thumb_url || getCachedThumb(att.id))) {
@@ -3084,23 +3084,23 @@
                 crossorigin: "anonymous",
                 loading: "eager",
                 decoding: "async",
-                style: "display:block;width:100%;height:190px;object-fit:cover;background:#EEF1F4;",
+                style: "display:block;width:76px;height:76px;object-fit:cover;background:#EEF1F4;",
               });
               if (!cachedThumb && att.thumb_url) {
                 imgEl.addEventListener("load", () => {
                   try { saveThumbFromImg(att.id, imgEl); } catch (e) {}
                 }, { once: true });
               }
-              return el("div", { style: "position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(0,27,55,0.08);background:#EEF1F4;" }, [
+              return el("div", { style: "position:relative;width:76px;height:76px;border-radius:14px;overflow:hidden;border:1px solid rgba(0,27,55,0.08);background:#EEF1F4;flex-shrink:0;" }, [
                 el("button", {
                   type: "button",
-                  style: "display:block;width:100%;padding:0;border:none;background:transparent;cursor:pointer;",
+                  style: "display:block;width:76px;height:76px;padding:0;border:none;background:transparent;cursor:pointer;",
                   onClick: () => openAttachmentPreview(att, true),
                 }, [imgEl]),
                 canDelete ? el("button", {
                   type: "button",
-                  text: "삭제",
-                  style: "position:absolute;top:8px;right:8px;border:none;background:rgba(25,31,40,0.72);color:#FFFFFF;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;cursor:pointer;backdrop-filter:blur(4px);",
+                  text: "×",
+                  style: "position:absolute;top:4px;right:4px;width:22px;height:22px;min-height:22px;padding:0;border:none;background:rgba(25,31,40,0.75);color:#FFFFFF;font-size:14px;font-weight:700;line-height:1;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);",
                   "aria-label": "파일 삭제",
                   onClick: (e) => {
                     e.stopPropagation();
