@@ -1,0 +1,478 @@
+/* Standalone Supabase adapter for 과외 숙제했어요? (무료 PWA) */
+(function () {
+  "use strict";
+
+  const SUPABASE_URL = "https://oeucvrhptzvzyjhlcoye.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_avjI7oe5R2FvSdE94YLrdQ_RE3DV_26";
+  const BUCKET = "homework-files";
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  window.__sb = sb;
+
+  function makeCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let out = "";
+    for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(",");
+    const mime = (/:(.*?);/.exec(parts[0]) || [])[1] || "application/octet-stream";
+    const bin = atob(parts[1] || "");
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  function jsonResp(obj, status) {
+    return new Response(JSON.stringify(obj), {
+      status: status || 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  async function currentUser() {
+    const { data } = await sb.auth.getUser();
+    return data && data.user ? data.user : null;
+  }
+
+  async function fetchBundle(studentId) {
+    const [{ data: st }, { data: lessons }, { data: items }, { data: logs }, { data: grades }] = await Promise.all([
+      sb.from("students").select("*").eq("id", studentId).single(),
+      sb.from("lessons").select("*").eq("student_id", studentId).order("lesson_date").order("start_time"),
+      sb.from("daily_items").select("*").eq("student_id", studentId).eq("active", true).order("sort_order").order("id"),
+      sb.from("daily_logs").select("*, daily_attachments(*)").eq("student_id", studentId).order("log_date", { ascending: false }),
+      sb.from("grades").select("*").eq("student_id", studentId).order("exam_date").order("id"),
+    ]);
+    if (!st) throw new Error("학생 정보를 찾을 수 없어요.");
+    const normLogs = (logs || []).map((l) => ({
+      ...l,
+      attachments: (l.daily_attachments || []).map((a) => ({
+        id: a.id,
+        filename: a.filename,
+        mime_type: a.mime_type,
+        size_bytes: a.size_bytes,
+        uploaded_by_role: a.uploaded_by_role,
+        storage_path: a.storage_path,
+      })),
+    }));
+    return {
+      student: { ...st, linked: !!st.linked_user_id },
+      lessons: lessons || [],
+      homeworks: [],
+      daily_items: (items || []).map((x) => ({ ...x, active: x.active ? 1 : 0 })),
+      daily_logs: normLogs,
+      grades: grades || [],
+    };
+  }
+
+  async function handleApi(urlStr, opts) {
+    const u = new URL(urlStr, window.location.origin);
+    const path = u.pathname.replace(/^\/+/, "").replace(/^.*?api\//, "api/");
+    const method = ((opts && opts.method) || "GET").toUpperCase();
+    const body = opts && opts.body ? JSON.parse(opts.body) : {};
+    const user = await currentUser();
+    if (!user) return jsonResp({ error: "로그인이 필요해요." }, 401);
+
+    const roleMeta = (user.user_metadata && user.user_metadata.role) || "owner";
+
+    // --- GET api/me ---
+    if (path === "api/me" && method === "GET") {
+      const { data: ownStudents } = await sb.from("students").select("*").eq("owner_id", user.id).order("id");
+      const { data: linkedSelf } = await sb.from("students").select("*").eq("linked_user_id", user.id).maybeSingle();
+
+      if (linkedSelf && (!ownStudents || ownStudents.length === 0 || roleMeta === "member")) {
+        const b = await fetchBundle(linkedSelf.id);
+        return jsonResp({ role: "member", linked: true, ...b });
+      }
+      if (roleMeta === "member") {
+        return jsonResp({ role: "member", linked: false });
+      }
+      const students = (ownStudents || []).map((s) => ({ ...s, linked: !!s.linked_user_id }));
+      let extra = {};
+      if (students.length > 0) {
+        const reqId = Number(sessionStorage.getItem("tutoring_student_id")) || students[0].id;
+        const target = students.find((s) => s.id === reqId) || students[0];
+        extra = await fetchBundle(target.id);
+      }
+      return jsonResp({ role: "owner", students, ...extra });
+    }
+
+    // --- POST api/claim ---
+    if (path === "api/claim" && method === "POST") {
+      const { data, error } = await sb.rpc("claim_student_code", { p_code: body.code || "" });
+      if (error) return jsonResp({ error: error.message }, 400);
+      return jsonResp({ ok: true, student: data });
+    }
+
+    // --- GET api/all-lessons ---
+    if (path === "api/all-lessons" && method === "GET") {
+      const { data: sts } = await sb.from("students").select("id,name,subject,color").eq("owner_id", user.id);
+      const map = new Map((sts || []).map((s) => [s.id, s]));
+      const ids = [...map.keys()];
+      if (ids.length === 0) return jsonResp({ lessons: [] });
+      const { data: ls } = await sb.from("lessons").select("*").in("student_id", ids).order("lesson_date").order("start_time");
+      return jsonResp({
+        lessons: (ls || []).map((l) => {
+          const s = map.get(l.student_id) || {};
+          return { ...l, student_name: s.name || "", student_subject: s.subject || "", student_color: s.color || "#007AFF" };
+        }),
+      });
+    }
+
+    // --- Students CRUD ---
+    if (path === "api/students" && method === "POST") {
+      const { data, error } = await sb.from("students").insert({
+        owner_id: user.id,
+        name: (body.name || "").trim(),
+        subject: (body.subject || "").trim(),
+        goal: (body.goal || "").trim(),
+        memo: (body.memo || "").trim(),
+        color: body.color || "#007AFF",
+        join_code: makeCode(),
+      }).select().single();
+      if (error) return jsonResp({ error: error.message }, 400);
+      return jsonResp({ student: { ...data, linked: false } });
+    }
+
+    let m;
+    if ((m = /^api\/students\/(\d+)$/.exec(path))) {
+      const sid = Number(m[1]);
+      if (method === "GET") return jsonResp(await fetchBundle(sid));
+      if (method === "PATCH") {
+        const patch = {};
+        if ("name" in body) patch.name = body.name;
+        if ("subject" in body) patch.subject = body.subject;
+        if ("goal" in body) patch.goal = body.goal;
+        if ("memo" in body) patch.memo = body.memo;
+        if ("color" in body) patch.color = body.color;
+        if (body.regenerate_code) patch.join_code = makeCode();
+        const { data, error } = await sb.from("students").update(patch).eq("id", sid).select().single();
+        if (error) return jsonResp({ error: error.message }, 400);
+        return jsonResp({ student: { ...data, linked: !!data.linked_user_id } });
+      }
+      if (method === "DELETE") {
+        const { error } = await sb.from("students").delete().eq("id", sid);
+        if (error) return jsonResp({ error: error.message }, 400);
+        return jsonResp({ ok: true });
+      }
+    }
+
+    if ((m = /^api\/students\/(\d+)\/goal$/.exec(path)) && method === "PATCH") {
+      const sid = Number(m[1]);
+      const { data, error } = await sb.from("students").update({ goal: (body.goal || "").trim() }).eq("id", sid).select().single();
+      if (error) return jsonResp({ error: error.message }, 400);
+      return jsonResp({ student: data });
+    }
+
+    // --- Daily items ---
+    if ((m = /^api\/students\/(\d+)\/daily-items\/reorder$/.exec(path)) && method === "POST") {
+      const order = body.order || [];
+      for (let i = 0; i < order.length; i++) {
+        await sb.from("daily_items").update({ sort_order: i + 1 }).eq("id", order[i]);
+      }
+      return jsonResp({ ok: true });
+    }
+
+    if ((m = /^api\/students\/(\d+)\/daily-items$/.exec(path)) && method === "POST") {
+      const sid = Number(m[1]);
+      const { data: existing } = await sb.from("daily_items").select("sort_order").eq("student_id", sid);
+      const maxOrder = (existing || []).reduce((acc, x) => Math.max(acc, x.sort_order || 0), 0);
+      const { data, error } = await sb.from("daily_items").insert({
+        student_id: sid,
+        title: (body.title || "").trim(),
+        sort_order: maxOrder + 1,
+        active: true,
+        only_date: body.only_date || null,
+      }).select().single();
+      if (error) return jsonResp({ error: error.message }, 400);
+      return jsonResp({ item: data });
+    }
+
+    if ((m = /^api\/daily-items\/(\d+)$/.exec(path))) {
+      const iid = Number(m[1]);
+      if (method === "PATCH") {
+        const { data, error } = await sb.from("daily_items").update({ title: (body.title || "").trim() }).eq("id", iid).select().single();
+        if (error) return jsonResp({ error: error.message }, 400);
+        return jsonResp({ item: data });
+      }
+      if (method === "DELETE") {
+        await sb.from("daily_items").update({ active: false }).eq("id", iid);
+        return jsonResp({ ok: true });
+      }
+    }
+
+    // --- Daily logs & uploads ---
+    if (path === "api/daily-logs/stamp" && method === "POST") {
+      const { data: item } = await sb.from("daily_items").select("student_id").eq("id", body.item_id).single();
+      if (!item) return jsonResp({ error: "숙제 항목을 찾을 수 없어요." }, 404);
+      const row = {
+        student_id: item.student_id,
+        item_id: body.item_id,
+        log_date: body.log_date,
+        stamped: "stamped" in body ? !!body.stamped : true,
+        status: body.status || "checked",
+        note: "note" in body ? body.note : "",
+        stamped_at: new Date().toISOString(),
+      };
+      const { data, error } = await sb.from("daily_logs").upsert(row, { onConflict: "item_id,log_date" }).select().single();
+      if (error) return jsonResp({ error: error.message }, 400);
+      return jsonResp({ log: data });
+    }
+
+    if (path === "api/daily-logs/upload" && method === "POST") {
+      const { data: item } = await sb.from("daily_items").select("student_id").eq("id", body.item_id).single();
+      if (!item) return jsonResp({ error: "숙제 항목을 찾을 수 없어요." }, 404);
+      const { data: log, error: lerr } = await sb.from("daily_logs").upsert({
+        student_id: item.student_id,
+        item_id: body.item_id,
+        log_date: body.log_date,
+        stamped: true,
+        status: "stamped",
+        stamped_at: new Date().toISOString(),
+      }, { onConflict: "item_id,log_date" }).select().single();
+      if (lerr) return jsonResp({ error: lerr.message }, 400);
+
+      const safeName = (body.filename || "file").replace(/[^a-zA-Z0-9._-]/g, "_");
+      const storagePath = `${item.student_id}/${Date.now()}_${safeName}`;
+      const blob = dataUrlToBlob(body.data_url);
+      const { error: uerr } = await sb.storage.from(BUCKET).upload(storagePath, blob, { contentType: body.mime_type || blob.type });
+      if (uerr) return jsonResp({ error: uerr.message }, 400);
+
+      const { data: att, error: aerr } = await sb.from("daily_attachments").insert({
+        log_id: log.id,
+        student_id: item.student_id,
+        uploaded_by_role: roleMeta === "member" ? "member" : "owner",
+        filename: body.filename || safeName,
+        mime_type: body.mime_type || blob.type,
+        size_bytes: blob.size,
+        storage_path: storagePath,
+      }).select().single();
+      if (aerr) return jsonResp({ error: aerr.message }, 400);
+      return jsonResp({ attachment: att });
+    }
+
+    if ((m = /^api\/daily-attachments\/(\d+)$/.exec(path))) {
+      const aid = Number(m[1]);
+      const { data: att } = await sb.from("daily_attachments").select("*").eq("id", aid).single();
+      if (!att) return jsonResp({ error: "파일을 찾을 수 없어요." }, 404);
+      if (method === "GET") {
+        const { data: signed, error } = await sb.storage.from(BUCKET).createSignedUrl(att.storage_path, 3600);
+        if (error) return jsonResp({ error: error.message }, 400);
+        return jsonResp({ ...att, data_url: signed.signedUrl });
+      }
+      if (method === "DELETE") {
+        await sb.storage.from(BUCKET).remove([att.storage_path]);
+        await sb.from("daily_attachments").delete().eq("id", aid);
+        return jsonResp({ ok: true });
+      }
+    }
+
+    // --- Lessons ---
+    if ((m = /^api\/students\/(\d+)\/lessons\/bulk$/.exec(path)) && method === "POST") {
+      const sid = Number(m[1]);
+      const rows = (body.dates || []).map((dt, idx) => ({
+        student_id: sid,
+        lesson_date: dt,
+        start_time: body.start_time || "",
+        duration_min: Number(body.duration_min) || 60,
+        topic: body.topic || "",
+        notes: body.notes || "",
+        status: "scheduled",
+        series_id: body.series_id || `s_${Date.now()}`,
+        session_no: body.assign_session_no ? ((idx % 8) + 1) : null,
+      }));
+      if (rows.length === 0) return jsonResp({ error: "생성할 날짜가 없어요." }, 400);
+      const { data, error } = await sb.from("lessons").insert(rows).select();
+      if (error) return jsonResp({ error: error.message }, 400);
+      return jsonResp({ lessons: data });
+    }
+
+    if ((m = /^api\/students\/(\d+)\/lessons$/.exec(path)) && method === "POST") {
+      const sid = Number(m[1]);
+      const { data, error } = await sb.from("lessons").insert({
+        student_id: sid,
+        lesson_date: body.lesson_date,
+        start_time: body.start_time || "",
+        duration_min: Number(body.duration_min) || 60,
+        topic: body.topic || "",
+        notes: body.notes || "",
+        status: body.status || "scheduled",
+        session_no: body.session_no ? Number(body.session_no) : null,
+      }).select().single();
+      if (error) return jsonResp({ error: error.message }, 400);
+      return jsonResp({ lesson: data });
+    }
+
+    if ((m = /^api\/lessons\/(\d+)$/.exec(path))) {
+      const lid = Number(m[1]);
+      if (method === "PATCH") {
+        const patch = {};
+        ["lesson_date", "start_time", "duration_min", "topic", "notes", "status", "session_no"].forEach((k) => {
+          if (k in body) patch[k] = body[k];
+        });
+        const { data, error } = await sb.from("lessons").update(patch).eq("id", lid).select().single();
+        if (error) return jsonResp({ error: error.message }, 400);
+        return jsonResp({ lesson: data });
+      }
+      if (method === "DELETE") {
+        const scope = u.searchParams.get("scope") || "single";
+        const { data: target } = await sb.from("lessons").select("*").eq("id", lid).single();
+        if (target && target.series_id && scope === "series") {
+          await sb.from("lessons").delete().eq("series_id", target.series_id);
+        } else if (target && target.series_id && scope === "future") {
+          await sb.from("lessons").delete().eq("series_id", target.series_id).gte("lesson_date", target.lesson_date);
+        } else {
+          await sb.from("lessons").delete().eq("id", lid);
+        }
+        return jsonResp({ ok: true });
+      }
+    }
+
+    // --- Grades ---
+    if ((m = /^api\/students\/(\d+)\/grades$/.exec(path)) && method === "POST") {
+      const sid = Number(m[1]);
+      const { data, error } = await sb.from("grades").insert({
+        student_id: sid,
+        category: body.category,
+        exam_name: (body.exam_name || "").trim(),
+        exam_date: body.exam_date,
+        score: body.score === "" || body.score === null ? null : Number(body.score),
+        grade_level: body.grade_level === "" || body.grade_level === null ? null : Number(body.grade_level),
+        comment: (body.comment || "").trim(),
+      }).select().single();
+      if (error) return jsonResp({ error: error.message }, 400);
+      return jsonResp({ grade: data });
+    }
+
+    if ((m = /^api\/grades\/(\d+)$/.exec(path))) {
+      const gid = Number(m[1]);
+      if (method === "PATCH") {
+        const { data, error } = await sb.from("grades").update({
+          category: body.category,
+          exam_name: (body.exam_name || "").trim(),
+          exam_date: body.exam_date,
+          score: body.score === "" || body.score === null ? null : Number(body.score),
+          grade_level: body.grade_level === "" || body.grade_level === null ? null : Number(body.grade_level),
+          comment: (body.comment || "").trim(),
+        }).eq("id", gid).select().single();
+        if (error) return jsonResp({ error: error.message }, 400);
+        return jsonResp({ grade: data });
+      }
+      if (method === "DELETE") {
+        await sb.from("grades").delete().eq("id", gid);
+        return jsonResp({ ok: true });
+      }
+    }
+
+    return jsonResp({ error: "지원하지 않는 요청이에요: " + path }, 404);
+  }
+
+  // Intercept relative api/... fetch calls cleanly
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+    if (/^(?:\.\/|\/)?api\//.test(urlStr)) {
+      return handleApi(urlStr, init).catch((err) => jsonResp({ error: err.message || "오류가 발생했어요." }, 500));
+    }
+    return origFetch(input, init);
+  };
+
+  // Auth overlay UI (iOS Messages white + #007AFF blue)
+  function mountAuthOverlay() {
+    if (document.getElementById("sb-auth-overlay")) return;
+    const wrap = document.createElement("div");
+    wrap.id = "sb-auth-overlay";
+    wrap.style.cssText = "position:fixed;inset:0;z-index:9999;background:#F2F2F7;display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;";
+    wrap.innerHTML = `
+      <div style="width:100%;max-width:380px;background:#fff;border-radius:20px;padding:24px 20px;box-shadow:0 10px 30px rgba(0,0,0,0.08);display:flex;flex-direction:column;gap:14px;">
+        <div style="text-align:center;">
+          <div style="font-size:22px;font-weight:800;color:#111827;">과외 숙제했어요?</div>
+          <div style="font-size:13px;color:#6B7280;margin-top:4px;">실시간 동기화 · 학생별 비공개 보호</div>
+        </div>
+        <div style="display:flex;background:#F2F2F7;border-radius:10px;padding:3px;gap:3px;">
+          <button id="sb-tab-in" type="button" style="flex:1;border:0;border-radius:8px;padding:8px;font-weight:700;font-size:13.5px;background:#fff;color:#007AFF;cursor:pointer;">로그인</button>
+          <button id="sb-tab-up" type="button" style="flex:1;border:0;border-radius:8px;padding:8px;font-weight:700;font-size:13.5px;background:transparent;color:#6B7280;cursor:pointer;">회원가입</button>
+        </div>
+        <div id="sb-role-row" style="display:none;gap:8px;">
+          <label style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px;border:1.5px solid #007AFF;border-radius:10px;font-size:13px;font-weight:700;color:#007AFF;cursor:pointer;">
+            <input type="radio" name="sb-role" value="owner" checked> 선생님
+          </label>
+          <label style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px;border:1.5px solid #D1D5DB;border-radius:10px;font-size:13px;font-weight:700;color:#374151;cursor:pointer;">
+            <input type="radio" name="sb-role" value="member"> 학생
+          </label>
+        </div>
+        <input id="sb-email" type="email" placeholder="이메일" style="width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #D1D5DB;border-radius:12px;font-size:15px;">
+        <input id="sb-pw" type="password" placeholder="비밀번호 (6자 이상)" style="width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #D1D5DB;border-radius:12px;font-size:15px;">
+        <div id="sb-msg" style="font-size:12.5px;color:#DC2626;min-height:16px;text-align:center;"></div>
+        <button id="sb-submit" type="button" style="width:100%;border:0;border-radius:12px;padding:13px;background:#007AFF;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">로그인</button>
+      </div>`;
+    document.body.appendChild(wrap);
+
+    let mode = "in";
+    const tabIn = wrap.querySelector("#sb-tab-in");
+    const tabUp = wrap.querySelector("#sb-tab-up");
+    const roleRow = wrap.querySelector("#sb-role-row");
+    const submitBtn = wrap.querySelector("#sb-submit");
+    const msg = wrap.querySelector("#sb-msg");
+
+    function setMode(m) {
+      mode = m;
+      msg.textContent = "";
+      tabIn.style.background = m === "in" ? "#fff" : "transparent";
+      tabIn.style.color = m === "in" ? "#007AFF" : "#6B7280";
+      tabUp.style.background = m === "up" ? "#fff" : "transparent";
+      tabUp.style.color = m === "up" ? "#007AFF" : "#6B7280";
+      roleRow.style.display = m === "up" ? "flex" : "none";
+      submitBtn.textContent = m === "in" ? "로그인" : "가입하고 시작하기";
+    }
+    tabIn.onclick = () => setMode("in");
+    tabUp.onclick = () => setMode("up");
+
+    submitBtn.onclick = async () => {
+      const email = wrap.querySelector("#sb-email").value.trim();
+      const password = wrap.querySelector("#sb-pw").value;
+      if (!email || password.length < 6) {
+        msg.textContent = "이메일과 비밀번호(6자 이상)를 입력해 주세요.";
+        return;
+      }
+      submitBtn.disabled = true;
+      msg.style.color = "#6B7280";
+      msg.textContent = "처리 중...";
+      if (mode === "in") {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) { msg.style.color = "#DC2626"; msg.textContent = error.message; submitBtn.disabled = false; return; }
+        window.location.reload();
+      } else {
+        const role = (wrap.querySelector("input[name='sb-role']:checked") || {}).value || "owner";
+        const { error } = await sb.auth.signUp({ email, password, options: { data: { role } } });
+        if (error) { msg.style.color = "#DC2626"; msg.textContent = error.message; submitBtn.disabled = false; return; }
+        msg.style.color = "#007AFF";
+        msg.textContent = "가입 완료! 이메일 확인이 켜져 있다면 메일함에서 인증 후 로그인해 주세요.";
+        submitBtn.disabled = false;
+        setTimeout(() => setMode("in"), 1200);
+      }
+    };
+  }
+
+  function mountLogoutChip() {
+    if (document.getElementById("sb-logout-btn")) return;
+    const btn = document.createElement("button");
+    btn.id = "sb-logout-btn";
+    btn.textContent = "로그아웃";
+    btn.style.cssText = "position:fixed;bottom:14px;right:14px;z-index:900;border:1px solid rgba(0,122,255,0.25);background:#fff;color:#007AFF;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,0.08);cursor:pointer;";
+    btn.onclick = async () => {
+      await sb.auth.signOut();
+      sessionStorage.clear();
+      window.location.reload();
+    };
+    document.body.appendChild(btn);
+  }
+
+  window.addEventListener("DOMContentLoaded", async () => {
+    const user = await currentUser();
+    if (!user) mountAuthOverlay();
+    else mountLogoutChip();
+  });
+})();

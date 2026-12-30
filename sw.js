@@ -1,5 +1,5 @@
-const CACHE_NAME = "tutoring-pwa-v1";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "tutoring-pwa-v2";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./supabase-adapter.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -19,6 +19,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  if (event.request.url.includes("supabase.co")) return;
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
