@@ -1777,7 +1777,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=22"></script>
+<script src="./supabase-adapter.js?v=23"></script>
 <script>
 (function() {
   "use strict";
@@ -4758,7 +4758,50 @@
     }
   });
 
-  loadMe(false);
+  window.loadMe = loadMe;
+  (function bootInstant() {
+    try {
+      const raw = localStorage.getItem("gwaoe_me_cache_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const data = parsed && parsed.data;
+        if (data && data.role) {
+          state.role = data.role;
+          if (data.role === "owner") {
+            state.students = data.students || [];
+            if (data.student) {
+              state.selectedStudentId = data.student.id;
+              state.studentBundle = {
+                student: data.student,
+                lessons: data.lessons || [],
+                homeworks: data.homeworks || [],
+                daily_items: data.daily_items || [],
+                daily_logs: data.daily_logs || [],
+                grades: data.grades || [],
+              };
+            }
+          } else {
+            state.linked = !!data.linked;
+            if (data.student) {
+              state.studentBundle = {
+                student: data.student,
+                lessons: data.lessons || [],
+                homeworks: data.homeworks || [],
+                daily_items: data.daily_items || [],
+                daily_logs: data.daily_logs || [],
+                grades: data.grades || [],
+              };
+            }
+          }
+          state.loading = false;
+          render();
+          loadMe(true);
+          return;
+        }
+      }
+    } catch (e) {}
+    loadMe(false);
+  })();
 })();
 </script>
 <script>
