@@ -257,8 +257,8 @@
       const storagePath = `${item.student_id}/${Date.now()}_${safeName}`;
       const rawData = body.data_base64 || body.data_url || body.dataUrl;
       const blob = dataUrlToBlob(rawData, body.mime_type);
-      const { error: uerr } = await sb.storage.from(BUCKET).upload(storagePath, blob, { contentType: body.mime_type || blob.type });
-      if (uerr) return jsonResp({ error: uerr.message }, 400);
+      const { error: uerr } = await sb.storage.from(BUCKET).upload(storagePath, blob, { contentType: body.mime_type || blob.type, upsert: false });
+      if (uerr) return jsonResp({ error: "저장소 업로드 오류: " + uerr.message }, 400);
 
       const { data: att, error: aerr } = await sb.from("daily_attachments").insert({
         log_id: log.id,
