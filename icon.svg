@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
+  <rect x="18" y="18" width="476" height="476" rx="98" fill="none" stroke="#E5E7EB" stroke-width="10"/>
+  <text x="68" y="178" font-family="-apple-system, 'Apple SD Gothic Neo', sans-serif" font-size="96" font-weight="900" fill="#111827">과외</text>
+  <text x="68" y="294" font-family="-apple-system, 'Apple SD Gothic Neo', sans-serif" font-size="96" font-weight="900" fill="#007AFF">일정</text>
+  <text x="68" y="410" font-family="-apple-system, 'Apple SD Gothic Neo', sans-serif" font-size="96" font-weight="900" fill="#111827">숙제</text>
+  <g transform="translate(362 210) rotate(22)">
+    <rect x="-28" y="-110" width="56" height="165" rx="10" fill="#FDE68A" stroke="#111827" stroke-width="12"/>
+    <rect x="-28" y="-136" width="56" height="32" rx="8" fill="#FCA5A5" stroke="#111827" stroke-width="12"/>
+    <polygon points="-28,55 28,55 0,122" fill="#FFFFFF" stroke="#111827" stroke-width="12" stroke-linejoin="round"/>
+    <polygon points="-10,98 10,98 0,122" fill="#111827"/>
+  </g>
+</svg>
