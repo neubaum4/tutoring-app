@@ -1535,8 +1535,8 @@
     .goal-banner-val { color: #F2F2F7 !important; }
     .goal-banner-val.empty { color: #8E8E93 !important; }
     .goal-banner-edit {
-      background: #3A3A3C !important;
-      color: #0A84FF !important;
+      background: #EBF4FF !important;
+      color: #3182F6 !important;
     }
     .insight-box {
       background: rgba(10, 132, 255, 0.14) !important;
@@ -1580,32 +1580,29 @@
   .goal-banner {
     color: #191F28 !important;
   }
-  .goal-banner .goal-text,
-  .goal-banner strong,
-  .goal-banner span {
+  .goal-banner .goal-banner-val {
     color: #191F28 !important;
   }
-  .goal-banner .goal-label {
+  .goal-banner .goal-banner-lbl {
     color: #8B95A1 !important;
   }
-  .goal-banner .goal-edit,
-  .goal-banner button,
-  .goal-banner .btn-secondary {
+  .goal-banner .goal-banner-edit {
     background: #EBF4FF !important;
     color: #3182F6 !important;
     border: none !important;
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
   }
   .daily-card .att-grid {
     display: flex !important;
+    flex-direction: row !important;
     flex-wrap: wrap !important;
     justify-content: flex-start !important;
     align-items: center !important;
-    align-self: stretch !important;
     width: 100% !important;
     gap: 8px !important;
     margin: 2px 0 4px !important;
     padding: 0 !important;
-    text-align: left !important;
   }
   .app-shell::before,
   .app-shell::after {
@@ -1791,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=26"></script>
+<script src="./supabase-adapter.js?v=27"></script>
 <script>
 (function() {
   "use strict";
@@ -3086,7 +3083,7 @@
       });
 
       const attList = (log && log.attachments && log.attachments.length > 0)
-        ? el("div", { class: "att-grid", style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;" }, log.attachments.map(att => {
+        ? el("div", { class: "att-grid", style: "display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;width:100%;gap:8px;" }, log.attachments.map(att => {
             const canDelete = isOwner || att.uploaded_by_role === "member";
             const isImg = (att.mime_type || "").startsWith("image/");
             if (isImg && (att.thumb_url || getCachedThumb(att.id))) {
@@ -3786,7 +3783,11 @@
           }),
         ]),
       ]),
-      el("span", { class: "goal-banner-edit", text: hasGoal ? "수정" : "입력" }),
+      el("span", {
+        class: "goal-banner-edit",
+        text: hasGoal ? "수정" : "입력",
+        style: "background:#EBF4FF;color:#3182F6;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;flex-shrink:0;",
+      }),
     ]);
   }
 
