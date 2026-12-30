@@ -52,8 +52,25 @@
   }
 
   async function currentUser() {
-    const { data } = await sb.auth.getUser();
-    return data && data.user ? data.user : null;
+    const { data } = await sb.auth.getSession();
+    return data && data.session && data.session.user ? data.session.user : null;
+  }
+
+  const ME_CACHE_KEY = "gwaoe_me_cache_v1";
+  let didServeInitialCache = false;
+  function readMeCache(uid) {
+    try {
+      const raw = localStorage.getItem(ME_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.uid === uid && parsed.data) return parsed.data;
+    } catch (e) {}
+    return null;
+  }
+  function writeMeCache(uid, data) {
+    try {
+      localStorage.setItem(ME_CACHE_KEY, JSON.stringify({ uid, ts: Date.now(), data }));
+    } catch (e) {}
   }
 
   async function fetchBundle(studentId) {
@@ -112,24 +129,49 @@
 
     // --- GET api/me ---
     if (path === "api/me" && method === "GET") {
-      const { data: ownStudents } = await sb.from("students").select("*").eq("owner_id", user.id).order("id");
-      const { data: linkedSelf } = await sb.from("students").select("*").eq("linked_user_id", user.id).maybeSingle();
+      async function fetchFreshMe() {
+        const [{ data: ownStudents }, { data: linkedSelf }] = await Promise.all([
+          sb.from("students").select("*").eq("owner_id", user.id).order("id"),
+          sb.from("students").select("*").eq("linked_user_id", user.id).maybeSingle(),
+        ]);
 
-      if (linkedSelf && (!ownStudents || ownStudents.length === 0 || roleMeta === "member")) {
-        const b = await fetchBundle(linkedSelf.id);
-        return jsonResp({ role: "member", linked: true, ...b });
+        if (linkedSelf && (!ownStudents || ownStudents.length === 0 || roleMeta === "member")) {
+          const b = await fetchBundle(linkedSelf.id);
+          const payload = { role: "member", linked: true, ...b };
+          writeMeCache(user.id, payload);
+          return payload;
+        }
+        if (roleMeta === "member") {
+          const payload = { role: "member", linked: false };
+          writeMeCache(user.id, payload);
+          return payload;
+        }
+        const students = (ownStudents || []).map((s) => ({ ...s, linked: !!s.linked_user_id }));
+        let extra = {};
+        if (students.length > 0) {
+          const reqId = Number(sessionStorage.getItem("tutoring_student_id")) || students[0].id;
+          const target = students.find((s) => s.id === reqId) || students[0];
+          extra = await fetchBundle(target.id);
+        }
+        const payload = { role: "owner", students, ...extra };
+        writeMeCache(user.id, payload);
+        return payload;
       }
-      if (roleMeta === "member") {
-        return jsonResp({ role: "member", linked: false });
+
+      if (!didServeInitialCache) {
+        didServeInitialCache = true;
+        const cached = readMeCache(user.id);
+        if (cached) {
+          setTimeout(() => {
+            fetchFreshMe().then(() => {
+              if (typeof window.loadMe === "function") window.loadMe(true);
+            }).catch(() => {});
+          }, 80);
+          return jsonResp(cached);
+        }
       }
-      const students = (ownStudents || []).map((s) => ({ ...s, linked: !!s.linked_user_id }));
-      let extra = {};
-      if (students.length > 0) {
-        const reqId = Number(sessionStorage.getItem("tutoring_student_id")) || students[0].id;
-        const target = students.find((s) => s.id === reqId) || students[0];
-        extra = await fetchBundle(target.id);
-      }
-      return jsonResp({ role: "owner", students, ...extra });
+      const fresh = await fetchFreshMe();
+      return jsonResp(fresh);
     }
 
     // --- POST api/claim ---
@@ -565,6 +607,7 @@
     btn.style.cssText = "border:none;background:transparent;color:#8B95A1;font-size:12px;font-weight:600;padding:4px 2px;cursor:pointer;";
     btn.onclick = async () => {
       await sb.auth.signOut();
+      try { localStorage.removeItem(ME_CACHE_KEY); } catch (e) {}
       sessionStorage.clear();
       window.location.reload();
     };
