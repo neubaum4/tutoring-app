@@ -1582,6 +1582,38 @@
     display: none !important;
     content: none !important;
   }
+  :root,
+  html,
+  body {
+    color-scheme: light !important;
+    --bg: #F2F4F6 !important;
+    --surface: #FFFFFF !important;
+    --surface-2: #F2F4F6 !important;
+    --ink: #191F28 !important;
+    --ink-2: #4E5968 !important;
+    --quiet: #8B95A1 !important;
+    --line: rgba(0, 27, 55, 0.08) !important;
+    --blue: #3182F6 !important;
+    --blue-bg: #EBF4FF !important;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root,
+    html,
+    body {
+      color-scheme: light !important;
+      --bg: #F2F4F6 !important;
+      --surface: #FFFFFF !important;
+      --surface-2: #F2F4F6 !important;
+      --ink: #191F28 !important;
+      --ink-2: #4E5968 !important;
+      --quiet: #8B95A1 !important;
+      --line: rgba(0, 27, 55, 0.08) !important;
+      --blue: #3182F6 !important;
+      --blue-bg: #EBF4FF !important;
+      background: #F2F4F6 !important;
+      color: #191F28 !important;
+    }
+  }
   .app-title {
     font-size: 26px !important;
     font-weight: 800 !important;
@@ -1718,7 +1750,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=14"></script>
+<script src="./supabase-adapter.js?v=17"></script>
 <script>
 (function() {
   "use strict";

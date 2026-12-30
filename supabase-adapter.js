@@ -26,10 +26,19 @@
     return out;
   }
 
-  function dataUrlToBlob(dataUrl) {
-    const parts = dataUrl.split(",");
-    const mime = (/:(.*?);/.exec(parts[0]) || [])[1] || "application/octet-stream";
-    const bin = atob(parts[1] || "");
+  function dataUrlToBlob(input, fallbackMime) {
+    if (!input || typeof input !== "string") {
+      throw new Error("업로드할 파일 데이터를 읽지 못했어요.");
+    }
+    let mime = fallbackMime || "application/octet-stream";
+    let b64 = input;
+    if (input.includes(",")) {
+      const parts = input.split(",");
+      const mimeMatch = (/:(.*?);/.exec(parts[0] || "") || [])[1];
+      if (mimeMatch) mime = mimeMatch;
+      b64 = parts[1] || "";
+    }
+    const bin = atob(b64);
     const arr = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
     return new Blob([arr], { type: mime });
@@ -246,7 +255,8 @@
 
       const safeName = (body.filename || "file").replace(/[^a-zA-Z0-9._-]/g, "_");
       const storagePath = `${item.student_id}/${Date.now()}_${safeName}`;
-      const blob = dataUrlToBlob(body.data_url);
+      const rawData = body.data_base64 || body.data_url || body.dataUrl;
+      const blob = dataUrlToBlob(rawData, body.mime_type);
       const { error: uerr } = await sb.storage.from(BUCKET).upload(storagePath, blob, { contentType: body.mime_type || blob.type });
       if (uerr) return jsonResp({ error: uerr.message }, 400);
 
