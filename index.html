@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=46"></script>
+<script src="./supabase-adapter.js?v=47"></script>
 <script>
 (function() {
   "use strict";
@@ -1871,6 +1871,7 @@
     "upload": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
     "lock": '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     "pencil": '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    "book": '<path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H2Z"/><path d="M22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h8Z"/>',
     "trash": '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
     "settings": '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
     "star": '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
@@ -3111,7 +3112,7 @@
             class: "btn-secondary",
             style: "min-height:36px;padding:0 10px;font-size:12.5px;",
             onClick: openDailyItemsSheet,
-          }, [icon("settings", 14), "기본 숙제"]),
+          }, [icon("book", 14), "기본 숙제"]),
         ]) : (
           activeItems.length > 0 && stampedCount === activeItems.length
             ? el("span", { class: "badge badge-green", text: "오늘 올클리어!" })

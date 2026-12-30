@@ -1,5 +1,5 @@
-const CACHE_NAME = "tutoring-pwa-v46";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./supabase-adapter.js?v=46"];
+const CACHE_NAME = "tutoring-pwa-v47";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./supabase-adapter.js?v=47"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
