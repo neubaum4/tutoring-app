@@ -332,6 +332,35 @@
         storage_path: storagePath,
       }).select().single();
       if (aerr) return jsonResp({ error: aerr.message }, 400);
+
+      // Fire-and-forget KakaoTalk notification when a student completes ALL daily items for that date
+      (async () => {
+        try {
+          if (roleMeta !== "member") return;
+          const [{ data: stInfo }, { data: activeItems }, { data: todayLogs }] = await Promise.all([
+            sb.from("students").select("name").eq("id", item.student_id).single(),
+            sb.from("daily_items").select("id").eq("student_id", item.student_id).eq("active", true),
+            sb.from("daily_logs").select("item_id, stamped").eq("student_id", item.student_id).eq("log_date", body.log_date),
+          ]);
+          const total = (activeItems || []).length;
+          if (total === 0) return;
+          const stampedIds = new Set((todayLogs || []).filter((l) => l.stamped).map((l) => l.item_id));
+          const completed = (activeItems || []).filter((it) => stampedIds.has(it.id)).length;
+          if (completed < total) return;
+          await origFetch(`${SUPABASE_URL}/functions/v1/notify-kakao-homework`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+            body: JSON.stringify({
+              student_id: item.student_id,
+              student_name: (stInfo && stInfo.name) || "학생",
+              log_date: body.log_date,
+              completed_count: completed,
+              total_count: total,
+            }),
+          });
+        } catch (_) {}
+      })();
+
       return jsonResp({ attachment: att });
     }
 
