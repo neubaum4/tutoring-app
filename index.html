@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=47"></script>
+<script src="./supabase-adapter.js?v=48"></script>
 <script>
 (function() {
   "use strict";
@@ -1872,6 +1872,7 @@
     "lock": '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     "pencil": '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
     "book": '<path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H2Z"/><path d="M22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h8Z"/>',
+    "mic": '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>',
     "trash": '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
     "settings": '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
     "star": '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
@@ -2259,6 +2260,195 @@
   async function prepareFilePayload(file) {
     if (file.type && file.type.startsWith("image/")) return await compressImageFile(file);
     return await readSmallFile(file);
+  }
+
+  function openVoiceRecorderSheet(item, dateISO) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      showToast("이 브라우저는 직접 녹음을 지원하지 않아요. ‘사진·음성 올리기’를 이용해 주세요.");
+      return;
+    }
+
+    let mediaRecorder = null;
+    let stream = null;
+    let chunks = [];
+    let timerId = null;
+    let startedAt = 0;
+    let recordedBlob = null;
+    let previewUrl = null;
+    let isRecording = false;
+    let chosenMime = "";
+
+    const fmtSec = (s) => {
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+    };
+
+    const statusDot = el("span", {
+      style: "width:10px;height:10px;border-radius:50%;background:#CBD5E1;display:inline-block;flex-shrink:0;",
+    });
+    const statusText = el("span", { style: "font-size:13.5px;font-weight:700;color:#4E5968;", text: "녹음 대기 중" });
+    const timerEl = el("div", {
+      style: "font-size:38px;font-weight:800;letter-spacing:-0.02em;color:#191F28;font-variant-numeric:tabular-nums;margin:4px 0;",
+      text: "00:00",
+    });
+    const audioPreview = el("audio", {
+      controls: "true",
+      playsinline: "true",
+      style: "width:100%;display:none;margin-top:4px;",
+    });
+    const recBtn = el("button", {
+      type: "button",
+      class: "btn-primary",
+      style: "width:100%;min-height:48px;border-radius:14px;background:#EF4444;",
+    }, [icon("mic", 16), "녹음 시작"]);
+    const uploadBtn = el("button", {
+      type: "button",
+      class: "btn-primary",
+      style: "width:100%;min-height:48px;border-radius:14px;display:none;",
+      text: "이 녹음 올리기",
+    });
+    const retryBtn = el("button", {
+      type: "button",
+      class: "btn-secondary",
+      style: "width:100%;min-height:44px;border-radius:12px;display:none;",
+      text: "다시 녹음",
+    });
+
+    function stopTracks() {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      if (stream) {
+        try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+        stream = null;
+      }
+    }
+
+    function resetToIdle() {
+      recordedBlob = null;
+      if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (_) {} previewUrl = null; }
+      audioPreview.style.display = "none";
+      audioPreview.removeAttribute("src");
+      uploadBtn.style.display = "none";
+      retryBtn.style.display = "none";
+      recBtn.style.display = "inline-flex";
+      recBtn.style.background = "#EF4444";
+      recBtn.textContent = "녹음 시작";
+      statusDot.style.background = "#CBD5E1";
+      statusText.textContent = "녹음 대기 중";
+      timerEl.textContent = "00:00";
+    }
+
+    async function startRecording() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        showToast("마이크 권한이 필요해요. 브라우저 설정에서 허용해 주세요.");
+        return;
+      }
+      const candidates = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/aac", "audio/ogg"];
+      chosenMime = "";
+      for (const c of candidates) {
+        try {
+          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) {
+            chosenMime = c;
+            break;
+          }
+        } catch (_) {}
+      }
+      chunks = [];
+      try {
+        mediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+      } catch (_) {
+        mediaRecorder = new MediaRecorder(stream);
+      }
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+      mediaRecorder.onstop = () => {
+        const finalMime = (mediaRecorder && mediaRecorder.mimeType) || chosenMime || "audio/mp4";
+        recordedBlob = new Blob(chunks, { type: finalMime });
+        if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (_) {} }
+        previewUrl = URL.createObjectURL(recordedBlob);
+        audioPreview.src = previewUrl;
+        audioPreview.style.display = "block";
+        recBtn.style.display = "none";
+        uploadBtn.style.display = "inline-flex";
+        retryBtn.style.display = "inline-flex";
+        statusDot.style.background = "#22C55E";
+        statusText.textContent = "녹음 완료 · 미리 들어보세요";
+        stopTracks();
+      };
+      mediaRecorder.start();
+      isRecording = true;
+      startedAt = Date.now();
+      statusDot.style.background = "#EF4444";
+      statusText.textContent = "녹음 중...";
+      recBtn.style.background = "#191F28";
+      recBtn.textContent = "■ 녹음 정지";
+      timerEl.textContent = "00:00";
+      timerId = setInterval(() => {
+        const sec = Math.floor((Date.now() - startedAt) / 1000);
+        timerEl.textContent = fmtSec(sec);
+      }, 250);
+    }
+
+    recBtn.onclick = () => {
+      if (isRecording && mediaRecorder && mediaRecorder.state === "recording") {
+        isRecording = false;
+        try { mediaRecorder.stop(); } catch (_) { stopTracks(); }
+      } else {
+        startRecording();
+      }
+    };
+
+    retryBtn.onclick = () => {
+      resetToIdle();
+      startRecording();
+    };
+
+    uploadBtn.onclick = async () => {
+      if (!recordedBlob) return;
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = "올리는 중...";
+      try {
+        const mime = recordedBlob.type || "audio/mp4";
+        const ext = mime.includes("mp4") || mime.includes("aac") ? "m4a" : (mime.includes("ogg") ? "ogg" : "webm");
+        const safeName = `voice_${dateISO}_${Date.now()}.${ext}`;
+        const file = new File([recordedBlob], safeName, { type: mime });
+        stopTracks();
+        closeSheet();
+        await handleDailyUpload(item, dateISO, [file]);
+      } catch (err) {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "이 녹음 올리기";
+        showToast((err && err.message) || "업로드에 실패했어요.");
+      }
+    };
+
+    openSheet(`${item.title} · 직접 녹음`, [
+      el("div", { style: "display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 4px;" }, [
+        el("div", { style: "display:flex;align-items:center;gap:7px;" }, [statusDot, statusText]),
+        timerEl,
+        audioPreview,
+      ]),
+      el("div", { style: "display:flex;flex-direction:column;gap:8px;margin-top:6px;" }, [
+        recBtn,
+        uploadBtn,
+        retryBtn,
+      ]),
+    ]);
+
+    const overlayRoot = document.getElementById("overlay-root");
+    if (overlayRoot) {
+      const obs = new MutationObserver(() => {
+        if (overlayRoot.children.length === 0) {
+          stopTracks();
+          if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (_) {} previewUrl = null; }
+          obs.disconnect();
+        }
+      });
+      obs.observe(overlayRoot, { childList: true });
+    }
   }
 
   async function handleDailyUpload(item, dateISO, fileList) {
@@ -3284,13 +3474,19 @@
           el("div", { class: "note-body", text: log.note }),
         ]) : null,
         attList,
-        el("div", { class: "hw-actions" }, [
+        el("div", { class: "hw-actions", style: "flex-wrap:wrap;" }, [
           el("button", {
             class: isStamped ? "btn-secondary" : "btn-primary",
             style: isStamped ? "min-height:40px;" : "min-height:40px;border-radius:12px;",
             disabled: state.uploadingKey === key,
             onClick: () => fileInput.click(),
           }, [icon("upload", 15), state.uploadingKey === key ? "올리는 중..." : (isStamped ? "추가 업로드" : "사진·음성 올리기")]),
+          el("button", {
+            class: "btn-secondary",
+            style: "min-height:40px;padding:0 12px;",
+            disabled: state.uploadingKey === key,
+            onClick: () => openVoiceRecorderSheet(item, dateISO),
+          }, [icon("mic", 15), "녹음"]),
           el("button", {
             class: "btn-secondary",
             style: "min-height:40px;",
