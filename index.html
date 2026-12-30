@@ -3522,46 +3522,11 @@
   }
 
   function renderGemBadgePill(status) {
-    const t = status.currentTier;
-    if (!t) {
-      return el("button", {
-        type: "button",
-        class: "gem-pill",
-        style: "color:#636366;background:#F2F2F7;border-color:rgba(0,0,0,0.12);",
-        onClick: () => openGemTiersSheet(status),
-      }, [gemSvg(null, 14), "배지"]);
-    }
-    return el("button", {
-      type: "button",
-      class: "gem-pill",
-      style: `color:${t.color};background:${t.bg};border-color:${t.color};`,
-      onClick: () => openGemTiersSheet(status),
-    }, [gemSvg(t, 14), t.name]);
+    return document.createDocumentFragment();
   }
 
   function renderStreakBanner(status) {
-    const t = status.currentTier;
-    const nt = status.nextTier;
-    const barCol = "#007AFF";
-    return el("button", {
-      type: "button",
-      class: "streak-banner",
-      onClick: () => openGemTiersSheet(status),
-    }, [
-      el("div", { class: "streak-banner-top" }, [
-        el("div", { style: "display:flex;align-items:center;gap:7px;font-weight:800;color:var(--ink);" }, [
-          gemSvg(t || null, 18),
-          el("span", { text: `연속 ${status.streak}일` }),
-        ]),
-        el("span", {
-          style: `font-weight:700;color:${barCol};font-size:12.5px;`,
-          text: nt ? `${nt.name}까지 ${status.remaining}일 남음` : "최고 등급 다이아몬드 달성!",
-        }),
-      ]),
-      el("div", { class: "streak-bar-track" }, [
-        el("div", { class: "streak-bar-fill", style: `width:${Math.max(status.progressPct, status.streak > 0 ? 5 : 0)}%;background:${barCol};` }),
-      ]),
-    ]);
+    return document.createDocumentFragment();
   }
 
   function renderGoalBanner(student) {
