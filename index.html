@@ -1777,7 +1777,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=19"></script>
+<script src="./supabase-adapter.js?v=20"></script>
 <script>
 (function() {
   "use strict";
@@ -2205,15 +2205,104 @@
     }
   }
 
+  function openImageLightbox(url, filename) {
+    const existing = document.getElementById("img-lightbox");
+    if (existing) existing.remove();
+
+    let scale = 1;
+    const overlay = el("div", {
+      id: "img-lightbox",
+      style: "position:fixed;inset:0;z-index:2000;background:rgba(10,12,16,0.96);display:flex;flex-direction:column;justify-content:space-between;touch-action:pan-x pan-y pinch-zoom;",
+    });
+
+    const closeBtn = el("button", {
+      type: "button",
+      text: "×",
+      "aria-label": "닫기",
+      style: "position:fixed;top:max(14px, env(safe-area-inset-top));right:14px;z-index:2010;width:40px;height:40px;border-radius:999px;border:none;background:rgba(255,255,255,0.18);color:#FFFFFF;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px);",
+      onClick: () => overlay.remove(),
+    });
+
+    const scroller = el("div", {
+      style: "flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:center;justify-content:center;padding:56px 12px 84px;touch-action:pan-x pan-y pinch-zoom;",
+    });
+
+    const img = el("img", {
+      src: url,
+      alt: "숙제 사진",
+      style: "display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:8px;transition:width 0.18s ease, max-width 0.18s ease, max-height 0.18s ease;touch-action:pan-x pan-y pinch-zoom;cursor:zoom-in;",
+    });
+
+    const pctLabel = el("span", {
+      text: "100%",
+      style: "min-width:44px;text-align:center;color:#FFFFFF;font-size:13px;font-weight:700;",
+    });
+
+    function applyScale(next) {
+      scale = Math.max(1, Math.min(4, next));
+      if (scale <= 1.01) {
+        scale = 1;
+        img.style.width = "auto";
+        img.style.maxWidth = "100%";
+        img.style.maxHeight = "100%";
+        img.style.cursor = "zoom-in";
+        scroller.style.alignItems = "center";
+        scroller.style.justifyContent = "center";
+      } else {
+        img.style.maxWidth = "none";
+        img.style.maxHeight = "none";
+        img.style.width = `${Math.round(scale * 100)}%`;
+        img.style.cursor = "zoom-out";
+        scroller.style.alignItems = "flex-start";
+        scroller.style.justifyContent = "flex-start";
+      }
+      pctLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    img.addEventListener("click", (e) => {
+      e.stopPropagation();
+      applyScale(scale > 1.05 ? 1 : 2.2);
+    });
+    scroller.addEventListener("click", () => overlay.remove());
+    scroller.appendChild(img);
+
+    const ctrlBtnStyle = "border:none;background:rgba(255,255,255,0.18);color:#FFFFFF;font-size:18px;font-weight:700;width:36px;height:36px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;";
+    const bottomBar = el("div", {
+      style: "position:fixed;bottom:max(18px, env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2010;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(25,31,40,0.82);backdrop-filter:blur(10px);",
+    }, [
+      el("button", { type: "button", text: "−", style: ctrlBtnStyle, "aria-label": "축소", onClick: () => applyScale(scale - 0.6) }),
+      pctLabel,
+      el("button", { type: "button", text: "+", style: ctrlBtnStyle, "aria-label": "확대", onClick: () => applyScale(scale + 0.6) }),
+      el("a", {
+        href: url,
+        download: filename || "homework.jpg",
+        text: "저장",
+        style: "margin-left:4px;border:none;background:#3182F6;color:#FFFFFF;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap;",
+      }),
+    ]);
+
+    overlay.appendChild(closeBtn);
+    overlay.appendChild(scroller);
+    overlay.appendChild(bottomBar);
+    document.body.appendChild(overlay);
+  }
+
   async function openAttachmentPreview(att, isDaily) {
-    openSheet(att.filename, [el("div", { class: "loading-wrap", style: "padding:24px 0;", text: "파일을 여는 중..." })]);
+    if ((att.mime_type || "").startsWith("image/") && att.thumb_url) {
+      openImageLightbox(att.thumb_url, att.filename);
+      return;
+    }
+    openSheet("", [el("div", { class: "loading-wrap", style: "padding:24px 0;", text: "파일을 여는 중..." })]);
     try {
       const endpoint = isDaily ? `api/daily-attachments/${att.id}` : `api/attachments/${att.id}`;
       const data = await api(endpoint);
-      const nodes = [];
       if (data.mime_type.startsWith("image/")) {
-        nodes.push(el("img", { class: "preview-img", src: data.data_url, alt: data.filename }));
-      } else if (isAudioFile(data.mime_type, data.filename)) {
+        closeSheet();
+        openImageLightbox(data.data_url, data.filename);
+        return;
+      }
+      const nodes = [];
+      if (isAudioFile(data.mime_type, data.filename)) {
         const audio = el("audio", {
           controls: true,
           playsinline: true,
