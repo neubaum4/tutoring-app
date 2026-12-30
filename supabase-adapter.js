@@ -16,7 +16,13 @@
     return arr;
   }
 
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+  });
   window.__sb = sb;
 
   function makeCode() {
@@ -479,10 +485,13 @@
             <input type="radio" name="sb-role" value="member"> 학생
           </label>
         </div>
-        <input id="sb-email" type="email" placeholder="이메일" style="width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #D1D5DB;border-radius:12px;font-size:15px;">
-        <input id="sb-pw" type="password" placeholder="비밀번호 (6자 이상)" style="width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #D1D5DB;border-radius:12px;font-size:15px;">
-        <div id="sb-msg" style="font-size:12.5px;color:#DC2626;min-height:16px;text-align:center;"></div>
-        <button id="sb-submit" type="button" style="width:100%;border:0;border-radius:12px;padding:13px;background:#007AFF;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">로그인</button>
+        <form id="sb-form" autocomplete="on" style="display:flex;flex-direction:column;gap:12px;">
+          <input id="sb-email" name="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="이메일" style="width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #D1D5DB;border-radius:12px;font-size:15px;">
+          <input id="sb-pw" name="password" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" style="width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #D1D5DB;border-radius:12px;font-size:15px;">
+          <div id="sb-msg" style="font-size:12.5px;color:#DC2626;min-height:16px;text-align:center;"></div>
+          <button id="sb-submit" type="submit" style="width:100%;border:0;border-radius:12px;padding:13px;background:#007AFF;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">로그인</button>
+          <div style="font-size:11.5px;color:#8B95A1;text-align:center;line-height:1.4;">아이폰 암호(Face ID)에 저장하면 다음부터 1탭 로그인돼요.</div>
+        </form>
       </div>`;
     document.body.appendChild(wrap);
 
@@ -493,6 +502,8 @@
     const submitBtn = wrap.querySelector("#sb-submit");
     const msg = wrap.querySelector("#sb-msg");
 
+    const pwInput = wrap.querySelector("#sb-pw");
+    const form = wrap.querySelector("#sb-form");
     function setMode(m) {
       mode = m;
       msg.textContent = "";
@@ -502,11 +513,13 @@
       tabUp.style.color = m === "up" ? "#007AFF" : "#6B7280";
       roleRow.style.display = m === "up" ? "flex" : "none";
       submitBtn.textContent = m === "in" ? "로그인" : "가입하고 시작하기";
+      pwInput.setAttribute("autocomplete", m === "in" ? "current-password" : "new-password");
     }
     tabIn.onclick = () => setMode("in");
     tabUp.onclick = () => setMode("up");
 
-    submitBtn.onclick = async () => {
+    form.onsubmit = async (e) => {
+      e.preventDefault();
       const email = wrap.querySelector("#sb-email").value.trim();
       const password = wrap.querySelector("#sb-pw").value;
       if (!email || password.length < 6) {
