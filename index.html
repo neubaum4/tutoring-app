@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=44"></script>
+<script src="./supabase-adapter.js?v=45"></script>
 <script>
 (function() {
   "use strict";
@@ -4894,7 +4894,7 @@
             el("button", { class: "btn-icon", "aria-label": "학생 정보 수정", onClick: () => openStudentSheet(st) }, [icon("pencil", 16)]),
           ]),
         ]),
-        (() => {
+        st.linked ? null : (() => {
           const inviteUrl = `${window.location.origin}/?code=${encodeURIComponent(st.join_code || "")}`;
           const inviteText = `[과외숙제했나요?] ${st.name} 학생 초대장이에요!\n아래 링크로 들어가서 학생으로 가입한 뒤, 입장 코드를 입력하면 바로 연결돼요.\n\n링크: ${inviteUrl}\n입장 코드: ${st.join_code}`;
           const copyInvite = async () => {
