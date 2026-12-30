@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>카카오톡 알림 연결 · 과외숙제했나요?</title>
+  <style>
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:#F2F4F6; font-family:-apple-system,'Apple SD Gothic Neo',sans-serif; color:#191F28; }
+    .card { width:100%; max-width:380px; background:#fff; border-radius:20px; padding:28px 22px; text-align:center; box-shadow:0 8px 28px rgba(0,0,0,0.06); }
+    h1 { font-size:20px; margin:0 0 10px; }
+    p { font-size:14px; color:#4E5968; line-height:1.5; margin:0 0 18px; word-break:keep-all; }
+    a { display:inline-block; background:#3182F6; color:#fff; text-decoration:none; font-weight:700; font-size:14px; padding:12px 18px; border-radius:12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">카카오톡 연결 중...</h1>
+    <p id="desc">잠시만 기다려 주세요.</p>
+    <a href="https://gwaoe-check.vercel.app">앱으로 돌아가기</a>
+  </div>
+  <script>
+    (async () => {
+      const title = document.getElementById("title");
+      const desc = document.getElementById("desc");
+      const code = new URLSearchParams(location.search).get("code");
+      if (!code) {
+        title.textContent = "인증 코드를 못 찾았어요";
+        desc.textContent = "다시 카카오 로그인 링크를 눌러 주세요.";
+        return;
+      }
+      try {
+        const res = await fetch("https://oeucvrhptzvzyjhlcoye.supabase.co/functions/v1/notify-kakao-homework?action=auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, redirect_uri: location.origin + "/kakao-callback.html" }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          title.textContent = "✅ 카카오톡 알림 연결 완료!";
+          desc.textContent = "지은님 카톡 '나와의 채팅'으로 확인 메시지를 보냈어요. 이제 학생이 숙제를 마치면 자동으로 알려 드릴게요!";
+        } else {
+          title.textContent = "연결에 실패했어요";
+          desc.textContent = JSON.stringify(data).slice(0, 260);
+        }
+      } catch (err) {
+        title.textContent = "연결 중 오류가 났어요";
+        desc.textContent = String(err.message || err);
+      }
+    })();
+  </script>
+</body>
+</html>
