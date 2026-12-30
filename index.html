@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=28"></script>
+<script src="./supabase-adapter.js?v=29"></script>
 <script>
 (function() {
   "use strict";
@@ -4578,6 +4578,89 @@
     };
   }
 
+  const STUDENT_ORDER_KEY = "gwaoe_student_order_v1";
+  function getSortedStudents(list) {
+    try {
+      const order = JSON.parse(localStorage.getItem(STUDENT_ORDER_KEY) || "[]");
+      if (!Array.isArray(order) || order.length === 0) return list || [];
+      const rank = new Map(order.map((id, i) => [Number(id), i]));
+      return [...(list || [])].sort((a, b) => {
+        const ra = rank.has(Number(a.id)) ? rank.get(Number(a.id)) : 99999;
+        const rb = rank.has(Number(b.id)) ? rank.get(Number(b.id)) : 99999;
+        if (ra !== rb) return ra - rb;
+        return Number(a.id) - Number(b.id);
+      });
+    } catch (e) {
+      return list || [];
+    }
+  }
+  function openStudentOrderSheet() {
+    let working = getSortedStudents(state.students);
+    const listWrap = el("div", { style: "display:flex;flex-direction:column;gap:8px;" });
+    function draw() {
+      listWrap.innerHTML = "";
+      working.forEach((s, idx) => {
+        const btnStyle = "border:none;background:#F2F4F6;color:#191F28;font-size:13px;font-weight:700;width:36px;height:36px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;";
+        listWrap.appendChild(el("div", {
+          style: "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:#FFFFFF;border:1px solid rgba(0,27,55,0.08);",
+        }, [
+          el("div", { style: "display:flex;align-items:center;gap:10px;min-width:0;" }, [
+            el("span", { style: `width:10px;height:10px;border-radius:999px;background:${s.color};flex-shrink:0;` }),
+            el("span", { style: "font-size:15px;font-weight:700;color:#191F28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", text: s.name }),
+          ]),
+          el("div", { style: "display:flex;align-items:center;gap:6px;flex-shrink:0;" }, [
+            el("button", {
+              type: "button",
+              text: "▲",
+              disabled: idx === 0,
+              style: btnStyle + (idx === 0 ? "opacity:0.3;" : ""),
+              onClick: () => {
+                if (idx === 0) return;
+                const t = working[idx - 1];
+                working[idx - 1] = working[idx];
+                working[idx] = t;
+                draw();
+              },
+            }),
+            el("button", {
+              type: "button",
+              text: "▼",
+              disabled: idx === working.length - 1,
+              style: btnStyle + (idx === working.length - 1 ? "opacity:0.3;" : ""),
+              onClick: () => {
+                if (idx >= working.length - 1) return;
+                const t = working[idx + 1];
+                working[idx + 1] = working[idx];
+                working[idx] = t;
+                draw();
+              },
+            }),
+          ]),
+        ]));
+      });
+    }
+    draw();
+    openSheet("학생 탭 순서 변경", [
+      el("div", { style: "font-size:13px;color:#8B95A1;margin-bottom:4px;", text: "▲ / ▼ 버튼으로 원하는 순서대로 옮긴 뒤 저장해 주세요." }),
+      listWrap,
+      el("button", {
+        type: "button",
+        class: "btn-primary",
+        style: "width:100%;border-radius:14px;min-height:48px;margin-top:8px;",
+        text: "순서 저장",
+        onClick: () => {
+          try {
+            localStorage.setItem(STUDENT_ORDER_KEY, JSON.stringify(working.map(x => Number(x.id))));
+          } catch (e) {}
+          state.students = working;
+          closeSheet();
+          showToast("학생 탭 순서를 저장했어요!");
+          render();
+        },
+      }),
+    ]);
+  }
+
   function renderOwner(root) {
     root.appendChild(el("div", { class: "topbar" }, [
       el("div", { class: "topbar-left" }, [
@@ -4655,12 +4738,26 @@
           el("span", { text: "전체 일정" }),
         ]),
       ]),
-      ...state.students.map(s => {
+      ...getSortedStudents(state.students).map(s => {
         const isActive = !state.adminViewAll && s.id === state.selectedStudentId;
         const badgeText = s.today_total > 0 ? `${s.today_stamped}/${s.today_total}` : "";
-        return el("button", {
+        let lpTimer = null;
+        let lpFired = false;
+        const startLP = () => {
+          lpFired = false;
+          if (lpTimer) clearTimeout(lpTimer);
+          lpTimer = setTimeout(() => {
+            lpFired = true;
+            try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+            openStudentOrderSheet();
+          }, 420);
+        };
+        const cancelLP = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+        const tabBtn = el("button", {
           class: "student-tab" + (isActive ? " active" : ""),
-          onClick: async () => {
+          style: "-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;",
+          onClick: async (e) => {
+            if (lpFired) { e.preventDefault(); e.stopPropagation(); lpFired = false; return; }
             state.adminViewAll = false;
             sessionStorage.setItem("tutoring_view_all", "0");
             await loadStudentDetail(s.id);
@@ -4672,6 +4769,15 @@
           ]),
           badgeText ? el("span", { class: "count-pill", text: badgeText }) : null,
         ]);
+        tabBtn.addEventListener("touchstart", startLP, { passive: true });
+        tabBtn.addEventListener("touchend", cancelLP);
+        tabBtn.addEventListener("touchmove", cancelLP, { passive: true });
+        tabBtn.addEventListener("touchcancel", cancelLP);
+        tabBtn.addEventListener("mousedown", startLP);
+        tabBtn.addEventListener("mouseup", cancelLP);
+        tabBtn.addEventListener("mouseleave", cancelLP);
+        tabBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+        return tabBtn;
       }),
     ]);
 
