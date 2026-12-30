@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=27"></script>
+<script src="./supabase-adapter.js?v=28"></script>
 <script>
 (function() {
   "use strict";
@@ -3369,7 +3369,7 @@
             el("span", { style: "white-space:pre-line;", text: pickedPhrase[1] }),
           ]) : null,
           el("div", { style: "min-width:0;" }, [
-            el("h3", { class: "card-title", text: formatDateKR(state.selectedDate) }),
+            el("h3", { class: "card-title", style: "font-size:15px !important;white-space:nowrap;letter-spacing:-0.02em;", text: formatDateKR(state.selectedDate) }),
             el("div", { style: "font-size:13px;color:var(--quiet);margin-top:3px;", text: selItems.length > 0 ? `스탬프 ${selLogs.length} / ${selItems.length} 완료` : "등록된 숙제가 없어요" }),
             selFull ? el("div", { style: "font-size:12.5px;color:#DC2626;font-weight:700;margin-top:4px;", text: "오늘 숙제 올클리어! 최고예요" })
               : (selLogs.length > 0 ? el("div", { style: "font-size:12.5px;color:#D97706;font-weight:700;margin-top:4px;", text: "조금만 더 채우면 도장 완성!" }) : null),
@@ -3377,7 +3377,7 @@
         ]),
         el("button", {
           class: "btn-primary",
-          style: "min-height:38px;padding:0 14px;font-size:13px;flex-shrink:0;",
+          style: "min-height:34px;padding:0 11px;font-size:12px !important;white-space:nowrap;flex-shrink:0;",
           text: "이 날짜 열기",
           onClick: () => {
             state.activeTab = "daily";
