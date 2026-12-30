@@ -755,9 +755,34 @@
     }
   }
 
+  sb.auth.onAuthStateChange((event, session) => {
+    if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session && session.user) {
+      const overlay = document.getElementById("sb-auth-overlay");
+      if (overlay) {
+        overlay.remove();
+        window.location.replace(window.location.origin + window.location.pathname);
+      }
+    }
+  });
+
   window.addEventListener("DOMContentLoaded", async () => {
-    const user = await currentUser();
+    const hash = window.location.hash || "";
+    const search = window.location.search || "";
+    const hasOAuthReturn = hash.includes("access_token=") || search.includes("code=");
+    let user = await currentUser();
+    if (!user && hasOAuthReturn) {
+      // Give Supabase JS a moment to finish exchanging OAuth token from URL
+      await new Promise((r) => setTimeout(r, 900));
+      user = await currentUser();
+    }
     if (!user) mountAuthOverlay();
-    else mountLogoutChip();
+    else {
+      const overlay = document.getElementById("sb-auth-overlay");
+      if (overlay) overlay.remove();
+      mountLogoutChip();
+      if (hash.includes("access_token=")) {
+        try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (_) {}
+      }
+    }
   });
 })();
