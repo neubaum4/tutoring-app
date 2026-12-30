@@ -602,7 +602,7 @@
             provider: "kakao",
             options: {
               redirectTo: window.location.origin + window.location.pathname + window.location.search,
-              scopes: "profile_nickname account_email",
+              scopes: "profile_nickname",
             },
           });
           if (error) {
