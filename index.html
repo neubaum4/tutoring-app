@@ -1777,7 +1777,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=23"></script>
+<script src="./supabase-adapter.js?v=24"></script>
 <script>
 (function() {
   "use strict";
@@ -2203,6 +2203,43 @@
       state.uploadingKey = null;
       render();
     }
+  }
+
+  const THUMB_CACHE_KEY = "gwaoe_thumb_cache_v1";
+  function readThumbMap() {
+    try { return JSON.parse(localStorage.getItem(THUMB_CACHE_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function getCachedThumb(id) {
+    if (!id) return null;
+    const m = readThumbMap();
+    return m[String(id)] || null;
+  }
+  function removeCachedThumb(id) {
+    try {
+      const m = readThumbMap();
+      delete m[String(id)];
+      localStorage.setItem(THUMB_CACHE_KEY, JSON.stringify(m));
+    } catch (e) {}
+  }
+  function saveThumbFromImg(id, imgEl) {
+    if (!id || !imgEl || !imgEl.naturalWidth) return;
+    const maxW = 420;
+    const ratio = Math.min(1, maxW / imgEl.naturalWidth);
+    const w = Math.max(1, Math.round(imgEl.naturalWidth * ratio));
+    const h = Math.max(1, Math.round(imgEl.naturalHeight * ratio));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(imgEl, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.62);
+    const m = readThumbMap();
+    m[String(id)] = dataUrl;
+    const keys = Object.keys(m);
+    if (keys.length > 40) {
+      keys.slice(0, keys.length - 40).forEach(k => delete m[k]);
+    }
+    localStorage.setItem(THUMB_CACHE_KEY, JSON.stringify(m));
   }
 
   function openImageLightbox(url, filename) {
@@ -3038,19 +3075,28 @@
         ? el("div", { class: "att-grid" }, log.attachments.map(att => {
             const canDelete = isOwner || att.uploaded_by_role === "member";
             const isImg = (att.mime_type || "").startsWith("image/");
-            if (isImg && att.thumb_url) {
-              return el("div", { style: "position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(0,27,55,0.08);background:#F2F4F6;" }, [
+            if (isImg && (att.thumb_url || getCachedThumb(att.id))) {
+              const cachedThumb = getCachedThumb(att.id);
+              const displaySrc = cachedThumb || att.thumb_url;
+              const imgEl = el("img", {
+                src: displaySrc,
+                alt: att.filename || "숙제 사진",
+                crossorigin: "anonymous",
+                loading: "eager",
+                decoding: "async",
+                style: "display:block;width:100%;height:190px;object-fit:cover;background:#EEF1F4;",
+              });
+              if (!cachedThumb && att.thumb_url) {
+                imgEl.addEventListener("load", () => {
+                  try { saveThumbFromImg(att.id, imgEl); } catch (e) {}
+                }, { once: true });
+              }
+              return el("div", { style: "position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(0,27,55,0.08);background:#EEF1F4;" }, [
                 el("button", {
                   type: "button",
                   style: "display:block;width:100%;padding:0;border:none;background:transparent;cursor:pointer;",
                   onClick: () => openAttachmentPreview(att, true),
-                }, [
-                  el("img", {
-                    src: att.thumb_url,
-                    alt: att.filename || "숙제 사진",
-                    style: "display:block;width:100%;max-height:260px;object-fit:cover;",
-                  }),
-                ]),
+                }, [imgEl]),
                 canDelete ? el("button", {
                   type: "button",
                   text: "삭제",
@@ -3060,6 +3106,7 @@
                     e.stopPropagation();
                     openConfirm("파일 삭제", "이 사진을 삭제할까요?", "삭제", async () => {
                       await api(`api/daily-attachments/${att.id}`, { method: "DELETE" });
+                      removeCachedThumb(att.id);
                       showToast("사진을 삭제했어요.");
                       await loadMe(true);
                     }, true);
