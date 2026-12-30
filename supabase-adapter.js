@@ -516,19 +516,25 @@
           <button id="sb-tab-up" type="button" style="flex:1;border:0;border-radius:8px;padding:8px;font-weight:700;font-size:13.5px;background:transparent;color:#6B7280;cursor:pointer;">회원가입</button>
         </div>
         <div id="sb-role-row" style="display:none;gap:8px;">
-          <label style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px;border:1.5px solid #007AFF;border-radius:10px;font-size:13px;font-weight:700;color:#007AFF;cursor:pointer;">
-            <input type="radio" name="sb-role" value="owner" checked> 선생님
+          <label id="sb-role-owner-lbl" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1.5px solid #007AFF;background:#EBF4FF;border-radius:10px;font-size:13.5px;font-weight:700;color:#007AFF;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
+            <input type="radio" name="sb-role" value="owner" checked style="accent-color:#007AFF;"> 선생님
           </label>
-          <label style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px;border:1.5px solid #D1D5DB;border-radius:10px;font-size:13px;font-weight:700;color:#374151;cursor:pointer;">
-            <input type="radio" name="sb-role" value="member"> 학생
+          <label id="sb-role-member-lbl" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1.5px solid #D1D5DB;background:#fff;border-radius:10px;font-size:13.5px;font-weight:700;color:#374151;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
+            <input type="radio" name="sb-role" value="member" style="accent-color:#007AFF;"> 학생
           </label>
         </div>
         <form id="sb-form" autocomplete="on" style="display:flex;flex-direction:column;gap:12px;">
           <input id="sb-email" name="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="이메일" style="width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #D1D5DB;border-radius:12px;font-size:15px;">
           <input id="sb-pw" name="password" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" style="width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #D1D5DB;border-radius:12px;font-size:15px;">
           <div id="sb-msg" style="font-size:12.5px;color:#DC2626;min-height:16px;text-align:center;"></div>
-          <button id="sb-submit" type="submit" style="width:100%;border:0;border-radius:12px;padding:13px;background:#007AFF;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">로그인</button>
-          <div style="font-size:11.5px;color:#8B95A1;text-align:center;line-height:1.4;">아이폰 암호(Face ID)에 저장하면 다음부터 1탭 로그인돼요.</div>
+          <button id="sb-submit" type="submit" style="width:100%;border:0;border-radius:12px;padding:13px;background:#007AFF;color:#fff;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation;">로그인</button>
+          <div style="display:flex;align-items:center;gap:8px;margin:2px 0;">
+            <div style="flex:1;height:1px;background:#E5E7EB;"></div>
+            <span style="font-size:11.5px;color:#9CA3AF;">또는</span>
+            <div style="flex:1;height:1px;background:#E5E7EB;"></div>
+          </div>
+          <button id="sb-kakao-btn" type="button" style="width:100%;border:0;border-radius:12px;padding:13px;background:#FEE500;color:#191919;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;">💬 카카오로 계속하기</button>
+          <div style="font-size:11.5px;color:#8B95A1;text-align:center;line-height:1.4;">아이폰/갤럭시 암호·생체인증 저장하면 다음부터 1탭 로그인돼요.</div>
         </form>
       </div>`;
     document.body.appendChild(wrap);
@@ -542,6 +548,34 @@
 
     const pwInput = wrap.querySelector("#sb-pw");
     const form = wrap.querySelector("#sb-form");
+    const kakaoBtn = wrap.querySelector("#sb-kakao-btn");
+    const ownerLbl = wrap.querySelector("#sb-role-owner-lbl");
+    const memberLbl = wrap.querySelector("#sb-role-member-lbl");
+    const roleInputs = wrap.querySelectorAll("input[name='sb-role']");
+
+    function syncRoleUI() {
+      const selected = (wrap.querySelector("input[name='sb-role']:checked") || {}).value || "owner";
+      const isOwner = selected === "owner";
+      ownerLbl.style.borderColor = isOwner ? "#007AFF" : "#D1D5DB";
+      ownerLbl.style.background = isOwner ? "#EBF4FF" : "#fff";
+      ownerLbl.style.color = isOwner ? "#007AFF" : "#374151";
+      memberLbl.style.borderColor = !isOwner ? "#007AFF" : "#D1D5DB";
+      memberLbl.style.background = !isOwner ? "#EBF4FF" : "#fff";
+      memberLbl.style.color = !isOwner ? "#007AFF" : "#374151";
+    }
+    roleInputs.forEach((inp) => inp.addEventListener("change", syncRoleUI));
+    ownerLbl.addEventListener("click", () => {
+      const r = ownerLbl.querySelector("input");
+      if (r) r.checked = true;
+      syncRoleUI();
+    });
+    memberLbl.addEventListener("click", () => {
+      const r = memberLbl.querySelector("input");
+      if (r) r.checked = true;
+      syncRoleUI();
+    });
+    syncRoleUI();
+
     function setMode(m) {
       mode = m;
       msg.textContent = "";
@@ -556,31 +590,73 @@
     tabIn.onclick = () => setMode("in");
     tabUp.onclick = () => setMode("up");
 
-    form.onsubmit = async (e) => {
-      e.preventDefault();
+    if (kakaoBtn) {
+      kakaoBtn.onclick = async () => {
+        try {
+          const selectedRole = (wrap.querySelector("input[name='sb-role']:checked") || {}).value || "member";
+          try { localStorage.setItem("gwaoe_pending_role_v1", mode === "up" ? selectedRole : ""); } catch (_) {}
+          msg.style.color = "#6B7280";
+          msg.textContent = "카카오 로그인으로 이동 중...";
+          kakaoBtn.disabled = true;
+          const { error } = await sb.auth.signInWithOAuth({
+            provider: "kakao",
+            options: {
+              redirectTo: window.location.origin + window.location.pathname + window.location.search,
+              scopes: "profile_nickname account_email",
+            },
+          });
+          if (error) {
+            msg.style.color = "#DC2626";
+            msg.textContent = "카카오 로그인 설정이 아직 필요해요: " + error.message;
+            kakaoBtn.disabled = false;
+          }
+        } catch (err) {
+          msg.style.color = "#DC2626";
+          msg.textContent = String((err && err.message) || err);
+          kakaoBtn.disabled = false;
+        }
+      };
+    }
+
+    let submitting = false;
+    async function handleAuthSubmit(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (submitting) return;
       const email = wrap.querySelector("#sb-email").value.trim();
       const password = wrap.querySelector("#sb-pw").value;
       if (!email || password.length < 6) {
+        msg.style.color = "#DC2626";
         msg.textContent = "이메일과 비밀번호(6자 이상)를 입력해 주세요.";
         return;
       }
+      submitting = true;
       submitBtn.disabled = true;
       msg.style.color = "#6B7280";
       msg.textContent = "처리 중...";
-      if (mode === "in") {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) { msg.style.color = "#DC2626"; msg.textContent = error.message; submitBtn.disabled = false; return; }
-        window.location.reload();
-      } else {
-        const role = (wrap.querySelector("input[name='sb-role']:checked") || {}).value || "owner";
-        const { error } = await sb.auth.signUp({ email, password, options: { data: { role } } });
-        if (error) { msg.style.color = "#DC2626"; msg.textContent = error.message; submitBtn.disabled = false; return; }
-        msg.style.color = "#007AFF";
-        msg.textContent = "가입 완료! 이메일 확인이 켜져 있다면 메일함에서 인증 후 로그인해 주세요.";
+      try {
+        if (mode === "in") {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) { msg.style.color = "#DC2626"; msg.textContent = error.message; submitBtn.disabled = false; submitting = false; return; }
+          window.location.reload();
+        } else {
+          const role = (wrap.querySelector("input[name='sb-role']:checked") || {}).value || "owner";
+          const { error } = await sb.auth.signUp({ email, password, options: { data: { role } } });
+          if (error) { msg.style.color = "#DC2626"; msg.textContent = error.message; submitBtn.disabled = false; submitting = false; return; }
+          msg.style.color = "#007AFF";
+          msg.textContent = "가입 완료! 이메일 확인이 켜져 있다면 메일함에서 인증 후 로그인해 주세요.";
+          submitBtn.disabled = false;
+          submitting = false;
+          setTimeout(() => setMode("in"), 1200);
+        }
+      } catch (err) {
+        msg.style.color = "#DC2626";
+        msg.textContent = String((err && err.message) || err);
         submitBtn.disabled = false;
-        setTimeout(() => setMode("in"), 1200);
+        submitting = false;
       }
-    };
+    }
+    form.onsubmit = handleAuthSubmit;
+    submitBtn.onclick = handleAuthSubmit;
   }
 
   function mountLogoutChip() {
