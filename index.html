@@ -2899,15 +2899,16 @@
               ]),
               el("span", { class: "att-meta", text: formatBytes(att.size_bytes) }),
               canDelete ? el("button", {
-                class: "btn-icon",
-                style: "width:34px;height:34px;min-height:34px;background:transparent;color:var(--quiet);",
+                type: "button",
+                text: "삭제",
+                style: "border:none;background:#FEECEC;color:#E5484D;font-size:12px;font-weight:700;padding:6px 10px;border-radius:10px;cursor:pointer;white-space:nowrap;flex-shrink:0;",
                 "aria-label": "파일 삭제",
                 onClick: () => openConfirm("파일 삭제", `${att.filename} 파일을 삭제할까요?`, "삭제", async () => {
                   await api(`api/daily-attachments/${att.id}`, { method: "DELETE" });
                   showToast("파일을 삭제했어요.");
                   await loadMe(true);
                 }, true),
-              }, [icon("trash", 15)]) : null,
+              }) : null,
             ]);
           }))
         : null;
