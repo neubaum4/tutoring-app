@@ -516,11 +516,11 @@
           <button id="sb-tab-up" type="button" style="flex:1;border:0;border-radius:8px;padding:8px;font-weight:700;font-size:13.5px;background:transparent;color:#6B7280;cursor:pointer;">회원가입</button>
         </div>
         <div id="sb-role-row" style="display:none;gap:8px;">
-          <label id="sb-role-owner-lbl" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1.5px solid #007AFF;background:#EBF4FF;border-radius:10px;font-size:13.5px;font-weight:700;color:#007AFF;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
-            <input type="radio" name="sb-role" value="owner" checked style="accent-color:#007AFF;"> 선생님
+          <label id="sb-role-owner-lbl" style="flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:11px 8px;border:1.5px solid #007AFF;background:#EBF4FF;border-radius:10px;font-size:13.5px;font-weight:700;color:#007AFF;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
+            <input type="radio" name="sb-role" value="owner" checked style="display:none;">선생님
           </label>
-          <label id="sb-role-member-lbl" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1.5px solid #D1D5DB;background:#fff;border-radius:10px;font-size:13.5px;font-weight:700;color:#374151;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
-            <input type="radio" name="sb-role" value="member" style="accent-color:#007AFF;"> 학생
+          <label id="sb-role-member-lbl" style="flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:11px 8px;border:1.5px solid #D1D5DB;background:#fff;border-radius:10px;font-size:13.5px;font-weight:700;color:#374151;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">
+            <input type="radio" name="sb-role" value="member" style="display:none;">학생
           </label>
         </div>
         <form id="sb-form" autocomplete="on" style="display:flex;flex-direction:column;gap:12px;">
