@@ -347,7 +347,7 @@
           const stampedIds = new Set((todayLogs || []).filter((l) => l.stamped).map((l) => l.item_id));
           const completed = (activeItems || []).filter((it) => stampedIds.has(it.id)).length;
           if (completed < total) return;
-          await origFetch(`${SUPABASE_URL}/functions/v1/notify-kakao-homework`, {
+          await origFetch(`${SUPABASE_URL}/functions/v1/dynamic-handler`, {
             method: "POST",
             headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
             body: JSON.stringify({
