@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=43"></script>
+<script src="./supabase-adapter.js?v=44"></script>
 <script>
 (function() {
   "use strict";
@@ -5144,6 +5144,98 @@
       }
     } catch (e) {}
     loadMe(false);
+  })();
+
+  // Native-feeling Pull-to-Refresh for iOS/iPadOS/Android Home Screen PWA
+  (function initPullToRefresh() {
+    const THRESHOLD = 68;
+    const MAX_PULL = 110;
+    let startY = 0;
+    let startX = 0;
+    let pulling = false;
+    let refreshing = false;
+    let dist = 0;
+
+    const pill = document.createElement("div");
+    pill.id = "ptr-pill";
+    pill.style.cssText =
+      "position:fixed;top:max(10px, env(safe-area-inset-top));left:50%;transform:translate(-50%,-72px);" +
+      "z-index:9000;background:#FFFFFF;color:#3182F6;font-size:12.5px;font-weight:700;" +
+      "padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,0.12);" +
+      "border:1px solid #E5E8EB;display:flex;align-items:center;gap:6px;pointer-events:none;" +
+      "transition:transform 0.18s ease, opacity 0.18s ease;opacity:0;white-space:nowrap;" +
+      "font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;";
+    pill.textContent = "↓ 당겨서 새로고침";
+    document.body.appendChild(pill);
+
+    function canStartPull() {
+      if (refreshing) return false;
+      if (window.scrollY > 2) return false;
+      const overlay = document.getElementById("overlay-root");
+      if (overlay && overlay.children.length > 0) return false;
+      if (document.getElementById("sb-auth-overlay")) return false;
+      if (document.getElementById("img-lightbox")) return false;
+      return true;
+    }
+
+    document.addEventListener("touchstart", (e) => {
+      if (!canStartPull() || !e.touches || e.touches.length !== 1) { pulling = false; return; }
+      startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+      dist = 0;
+      pulling = true;
+      pill.style.transition = "none";
+    }, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      if (!pulling || !e.touches || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - startY;
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      if (dy <= 0 || dx > Math.abs(dy) || window.scrollY > 2) {
+        if (dist > 0) {
+          dist = 0;
+          pill.style.opacity = "0";
+          pill.style.transform = "translate(-50%,-72px)";
+        }
+        return;
+      }
+      dist = Math.min(MAX_PULL, dy * 0.55);
+      const y = -64 + Math.min(78, dist);
+      pill.style.opacity = String(Math.min(1, dist / 28));
+      pill.style.transform = `translate(-50%, ${y}px)`;
+      pill.textContent = dist >= THRESHOLD ? "↻ 놓으면 새로고침" : "↓ 당겨서 새로고침";
+    }, { passive: true });
+
+    document.addEventListener("touchend", async () => {
+      if (!pulling) return;
+      pulling = false;
+      pill.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+      if (dist >= THRESHOLD && !refreshing) {
+        refreshing = true;
+        pill.style.opacity = "1";
+        pill.style.transform = "translate(-50%, 8px)";
+        pill.textContent = "새로고침 중...";
+        if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
+        try {
+          if (typeof memBundleTs !== "undefined" && memBundleTs.clear) memBundleTs.clear();
+          if (typeof memAllLessonsTs !== "undefined") memAllLessonsTs = 0;
+          await loadMe(true);
+          showToast("최신 정보로 새로고침했어요!");
+        } catch (_) {
+          showToast("새로고침하지 못했어요.");
+        } finally {
+          refreshing = false;
+          setTimeout(() => {
+            pill.style.opacity = "0";
+            pill.style.transform = "translate(-50%,-72px)";
+          }, 220);
+        }
+      } else {
+        pill.style.opacity = "0";
+        pill.style.transform = "translate(-50%,-72px)";
+      }
+      dist = 0;
+    }, { passive: true });
   })();
 })();
 </script>
