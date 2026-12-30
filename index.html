@@ -1588,10 +1588,24 @@
   .goal-banner .goal-label {
     color: #8B95A1 !important;
   }
-  .goal-banner .goal-edit {
+  .goal-banner .goal-edit,
+  .goal-banner button,
+  .goal-banner .btn-secondary {
     background: #EBF4FF !important;
     color: #3182F6 !important;
     border: none !important;
+  }
+  .daily-card .att-grid {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    gap: 8px !important;
+    margin: 2px 0 4px !important;
+    padding: 0 !important;
+    text-align: left !important;
   }
   .app-shell::before,
   .app-shell::after {
@@ -1777,7 +1791,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=25"></script>
+<script src="./supabase-adapter.js?v=26"></script>
 <script>
 (function() {
   "use strict";
