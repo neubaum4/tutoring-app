@@ -682,8 +682,9 @@
     const pushBtn = document.createElement("button");
     pushBtn.id = "sb-push-btn";
     pushBtn.type = "button";
-    pushBtn.textContent = "🔔 알림 켜기";
-    pushBtn.style.cssText = "border:none;background:transparent;color:#6B7684;font-size:12px;font-weight:600;padding:4px 2px;cursor:pointer;";
+    pushBtn.textContent = "🔔";
+    pushBtn.setAttribute("aria-label", "알림 켜기");
+    pushBtn.style.cssText = "border:none;background:transparent;font-size:17px;padding:4px 2px;cursor:pointer;opacity:0.42;transition:opacity .2s ease;";
 
     async function refreshPushLabel() {
       try {
@@ -691,8 +692,9 @@
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
         if (sub && Notification.permission === "granted") {
-          pushBtn.textContent = "🔔 알림 켜짐";
-          pushBtn.style.color = "#3182F6";
+          pushBtn.textContent = "🔔";
+          pushBtn.setAttribute("aria-label", "알림 켜짐");
+          pushBtn.style.opacity = "1";
         }
       } catch (e) {}
     }
@@ -728,8 +730,9 @@
           updated_at: new Date().toISOString(),
         }, { onConflict: "endpoint" });
         if (error) { alert("알림 저장 실패: " + error.message); return; }
-        pushBtn.textContent = "🔔 알림 켜짐";
-        pushBtn.style.color = "#3182F6";
+        pushBtn.textContent = "🔔";
+        pushBtn.setAttribute("aria-label", "알림 켜짐");
+        pushBtn.style.opacity = "1";
         alert("숙제 리마인드 알림이 켜졌어요!");
       } catch (err) {
         alert("알림 설정 중 오류: " + (err.message || err));
@@ -753,8 +756,6 @@
     };
 
     bar.appendChild(pushBtn);
-    bar.appendChild(sep);
-    bar.appendChild(btn);
 
     const appEl = document.getElementById("app");
     if (appEl && appEl.parentNode) {
@@ -862,6 +863,15 @@
     const search = window.location.search || "";
     const hashParams = new URLSearchParams(hash.replace(/^#/, ""));
     const searchParams = new URLSearchParams(search);
+
+    if (searchParams.get("logout") === "1") {
+      try { await sb.auth.signOut(); } catch (_) {}
+      try { localStorage.removeItem(ME_CACHE_KEY); } catch (_) {}
+      sessionStorage.clear();
+      try { history.replaceState(null, "", window.location.pathname); } catch (_) {}
+      mountAuthOverlay();
+      return;
+    }
 
     // 1) If Supabase returned an OAuth error in URL, show it visibly instead of failing silently
     const oauthErr = hashParams.get("error_description") || searchParams.get("error_description") || hashParams.get("error") || searchParams.get("error");
