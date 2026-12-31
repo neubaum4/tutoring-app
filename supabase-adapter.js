@@ -841,6 +841,47 @@
     colorSec.appendChild(accentRow);
     popover.appendChild(colorSec);
 
+    const FONT_SIZES = [
+      { id: "xs", label: "더작게", zoom: "0.90" },
+      { id: "sm", label: "작게",   zoom: "0.95" },
+      { id: "md", label: "보통",   zoom: "1" },
+      { id: "lg", label: "크게",   zoom: "1.07" },
+      { id: "xl", label: "더크게", zoom: "1.14" },
+    ];
+    const FONT_KEY = "gwaoe_font_v1";
+    function applyFontSize(id) {
+      const f = FONT_SIZES.find(x => x.id === id) || FONT_SIZES[2];
+      const appEl = document.getElementById("app");
+      if (appEl) appEl.style.zoom = f.zoom;
+      document.documentElement.dataset.fontScale = f.id;
+      try { localStorage.setItem(FONT_KEY, f.id); } catch (_) {}
+      popover.querySelectorAll(".font-opt").forEach(el => {
+        el.classList.toggle("active", el.dataset.fontId === f.id);
+      });
+    }
+    const fontSec = document.createElement("div");
+    const fontLbl = document.createElement("div");
+    fontLbl.className = "settings-sec-label";
+    fontLbl.textContent = "글자 크기";
+    fontSec.appendChild(fontLbl);
+    const fontRow = document.createElement("div");
+    fontRow.className = "font-row";
+    FONT_SIZES.forEach(f => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "font-opt";
+      b.dataset.fontId = f.id;
+      b.textContent = f.label;
+      b.onclick = (e) => {
+        e.stopPropagation();
+        applyFontSize(f.id);
+      };
+      fontRow.appendChild(b);
+    });
+    fontSec.appendChild(fontRow);
+    popover.appendChild(fontSec);
+    const savedFont = (() => { try { return localStorage.getItem(FONT_KEY) || "md"; } catch (_) { return "md"; } })();
+
     const shapeSec = document.createElement("div");
     const shapeLbl = document.createElement("div");
     shapeLbl.className = "settings-sec-label";
@@ -884,6 +925,7 @@
     document.body.appendChild(popover);
 
     applyAccent(savedAccent);
+    applyFontSize(savedFont);
     applyShape(savedShape);
 
     bar.appendChild(swatchBtn);
