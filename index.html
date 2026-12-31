@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=50"></script>
+<script src="./supabase-adapter.js?v=51"></script>
 <script>
 (function() {
   "use strict";
@@ -4055,11 +4055,13 @@
   }
 
   function renderGoalBanner(student) {
+    const isOwner = state.role === "owner";
     const hasGoal = !!(student.goal && student.goal.trim());
-    return el("button", {
-      type: "button",
+    return el(isOwner ? "button" : "div", {
+      type: isOwner ? "button" : null,
       class: "goal-banner",
-      onClick: () => openGoalSheet(student),
+      style: isOwner ? null : "cursor:default;",
+      onClick: isOwner ? () => openGoalSheet(student) : null,
     }, [
       el("div", { class: "goal-banner-left" }, [
         el("span", { class: "goal-banner-emoji", text: "🎯" }),
@@ -4067,15 +4069,15 @@
           el("span", { class: "goal-banner-lbl", text: "당신의 목표" }),
           el("span", {
             class: "goal-banner-val" + (hasGoal ? "" : " empty"),
-            text: hasGoal ? student.goal : "목표를 눌러 입력해 보세요 (예: 3월 모의고사 영어 2등급)",
+            text: hasGoal ? student.goal : (isOwner ? "목표를 눌러 입력해 보세요 (예: 3월 모의고사 영어 2등급)" : "선생님이 목표를 입력하면 여기에 표시돼요."),
           }),
         ]),
       ]),
-      el("span", {
+      isOwner ? el("span", {
         class: "goal-banner-edit",
         text: hasGoal ? "수정" : "입력",
         style: "background:#EBF4FF;color:#3182F6;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;flex-shrink:0;",
-      }),
+      }) : null,
     ]);
   }
 
