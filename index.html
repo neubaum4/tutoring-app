@@ -1796,7 +1796,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=56"></script>
+<script src="./supabase-adapter.js?v=57"></script>
 <script>
 (function() {
   "use strict";
@@ -2671,7 +2671,7 @@
         class: "btn-primary",
         style: "width:100%;border-radius:14px;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;",
       }, [icon("download", 18), "저장 / 공유하기"]));
-      openSheet(isAudioFile(data.mime_type, data.filename) ? "음성 녹음" : data.filename, nodes);
+      openSheet(isAudioFile(data.mime_type, data.filename) ? "녹음 파일" : data.filename, nodes);
     } catch (err) {
       closeSheet();
       showToast(err.message);
@@ -3419,7 +3419,7 @@
               ]);
             }
             const isAud = isAudioFile(att.mime_type, att.filename);
-            const displayLabel = isAud ? "음성 녹음" : att.filename;
+            const displayLabel = isAud ? "녹음 파일" : att.filename;
             return el("div", {
               class: "att-item",
               style: "width:100%;max-width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow:hidden;padding:10px 12px 10px 14px;",
@@ -3452,7 +3452,7 @@
                   type: "button",
                   "aria-label": "파일 삭제",
                   style: "width:34px;height:34px;border:none;border-radius:10px;background:#FEECEC;color:#E5484D;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;",
-                  onClick: () => openConfirm("파일 삭제", isAud ? "이 음성 녹음을 삭제할까요?" : `${att.filename} 파일을 삭제할까요?`, "삭제", async () => {
+                  onClick: () => openConfirm("파일 삭제", isAud ? "이 녹음 파일을 삭제할까요?" : `${att.filename} 파일을 삭제할까요?`, "삭제", async () => {
                   await api(`api/daily-attachments/${att.id}`, { method: "DELETE" });
                   showToast("파일을 삭제했어요.");
                   await loadMe(true);
