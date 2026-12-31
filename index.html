@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>과외숙제했나요?</title>
-<meta name="theme-color" content="#007AFF">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="과외숙제했나요?">
@@ -909,9 +909,9 @@
     flex-shrink: 0;
   }
   .cal-stamp-seal.full {
-    color: #3182F6;
-    background: #EBF4FF;
-    border: 1.5px solid #3182F6;
+    color: var(--accent);
+    background: var(--accent-bg);
+    border: 1.5px solid var(--accent);
     font-size: 7.5px;
     font-weight: 700;
   }
@@ -953,9 +953,9 @@
     display: none;
   }
   .hero-stamp.full {
-    color: #3182F6;
-    background: #EBF4FF;
-    border: 1.5px solid #3182F6;
+    color: var(--accent);
+    background: var(--accent-bg);
+    border: 1.5px solid var(--accent);
     font-size: 12px;
     font-weight: 700;
   }
@@ -1411,15 +1411,15 @@
   }
 
   /* =========================================================
-     iOS Messages White + Blue (#007AFF) Palette Refinement
+     iOS Messages White + Blue (var(--accent)) Palette Refinement
      ========================================================= */
   :root {
-    --key: #007AFF !important;
+    --key: var(--accent) !important;
     --on-key: #FFFFFF !important;
-    --blue: #007AFF !important;
-    --blue-bg: #EBF4FF !important;
-    --amber: #007AFF !important;
-    --amber-bg: #EBF4FF !important;
+    --blue: var(--accent) !important;
+    --blue-bg: var(--accent-bg) !important;
+    --amber: var(--accent) !important;
+    --amber-bg: var(--accent-bg) !important;
     --mac-bg: #F2F2F7 !important;
     --mac-win: #FFFFFF !important;
     --mac-tabbar: #E9E9EE !important;
@@ -1448,7 +1448,7 @@
   }
 
   .btn-primary {
-    background: #007AFF !important;
+    background: var(--accent) !important;
     color: #FFFFFF !important;
     border-radius: 999px !important;
   }
@@ -1457,19 +1457,19 @@
   }
   .btn-secondary {
     background: #F2F2F7 !important;
-    color: #007AFF !important;
+    color: var(--accent) !important;
   }
   .student-tab.active,
   .segmented-3 .seg-btn.active {
-    color: #007AFF !important;
+    color: var(--accent) !important;
     box-shadow: 0 -2px 6px rgba(0, 122, 255, 0.07) !important;
   }
   .count-pill {
-    background: #EBF4FF !important;
-    color: #007AFF !important;
+    background: var(--accent-bg) !important;
+    color: var(--accent) !important;
   }
   .student-tab.active .count-pill {
-    background: #007AFF !important;
+    background: var(--accent) !important;
     color: #FFFFFF !important;
   }
 
@@ -1493,7 +1493,7 @@
   }
   .goal-banner-edit {
     background: #E5E5EA !important;
-    color: #007AFF !important;
+    color: var(--accent) !important;
   }
 
   /* Clean blue tint on insight & trend boxes */
@@ -1502,19 +1502,19 @@
     border: 1px solid rgba(0, 122, 255, 0.18) !important;
   }
   .insight-title {
-    color: #007AFF !important;
+    color: var(--accent) !important;
   }
   .grade-trend-box {
     background: #F2F2F7 !important;
     color: #1C1C1E !important;
   }
   .view-toggle-btn.active {
-    background: #007AFF !important;
+    background: var(--accent) !important;
     color: #FFFFFF !important;
   }
   .badge-blue {
-    background: #EBF4FF !important;
-    color: #007AFF !important;
+    background: var(--accent-bg) !important;
+    color: var(--accent) !important;
   }
   @media (prefers-color-scheme: dark) {
     .btn-secondary {
@@ -1529,8 +1529,8 @@
     .goal-banner-val { color: #F2F2F7 !important; }
     .goal-banner-val.empty { color: #8E8E93 !important; }
     .goal-banner-edit {
-      background: #EBF4FF !important;
-      color: #3182F6 !important;
+      background: var(--accent-bg) !important;
+      color: var(--accent) !important;
     }
     .insight-box {
       background: rgba(10, 132, 255, 0.14) !important;
@@ -1549,9 +1549,9 @@
     --ink: #191F28 !important;
     --quiet: #6B7684 !important;
     --muted: #8B95A1 !important;
-    --blue: #3182F6 !important;
+    --blue: var(--accent) !important;
     --blue-bg: #E8F3FF !important;
-    --amber: #3182F6 !important;
+    --amber: var(--accent) !important;
     --amber-bg: #E8F3FF !important;
     --green: #03B26C !important;
     --green-bg: #E6F8F0 !important;
@@ -1740,8 +1740,8 @@
     color: #8B95A1 !important;
   }
   .goal-banner .goal-banner-edit {
-    background: #EBF4FF !important;
-    color: #3182F6 !important;
+    background: var(--accent-bg) !important;
+    color: var(--accent) !important;
     border: none !important;
     padding: 6px 12px !important;
     border-radius: 999px !important;
@@ -1773,8 +1773,8 @@
     --ink-2: #4E5968 !important;
     --quiet: #8B95A1 !important;
     --line: rgba(0, 27, 55, 0.08) !important;
-    --blue: #3182F6 !important;
-    --blue-bg: #EBF4FF !important;
+    --blue: var(--accent) !important;
+    --blue-bg: var(--accent-bg) !important;
   }
   @media (prefers-color-scheme: dark) {
     :root,
@@ -1791,8 +1791,8 @@
       --text: #191F28 !important;
       --quiet: #8B95A1 !important;
       --line: rgba(0, 27, 55, 0.08) !important;
-      --blue: #3182F6 !important;
-      --blue-bg: #EBF4FF !important;
+      --blue: var(--accent) !important;
+      --blue-bg: var(--accent-bg) !important;
       --mac-bg: #F2F4F6 !important;
       --mac-win: #FFFFFF !important;
       --mac-tabbar: #F2F4F6 !important;
@@ -1873,13 +1873,13 @@
   }
   .seg-btn.active {
     background: transparent !important;
-    border-bottom: 2.5px solid #3182F6 !important;
+    border-bottom: 2.5px solid var(--accent) !important;
     color: #191F28 !important;
     font-weight: 800 !important;
     box-shadow: none !important;
   }
   .btn-primary {
-    background: #3182F6 !important;
+    background: var(--accent) !important;
     color: #FFFFFF !important;
     border: none !important;
     border-radius: 14px !important;
@@ -1919,7 +1919,7 @@
   }
   .input:focus, .textarea:focus, .select:focus {
     background: #FFFFFF !important;
-    border-color: #3182F6 !important;
+    border-color: var(--accent) !important;
   }
   .badge-blue {
     background: #E8F3FF !important;
@@ -1941,7 +1941,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=64"></script>
+<script src="./supabase-adapter.js?v=65"></script>
 <script>
 (function() {
   "use strict";
@@ -2763,7 +2763,7 @@
         href: url,
         download: filename || "homework.jpg",
         text: "저장",
-        style: "margin-left:4px;border:none;background:#3182F6;color:#FFFFFF;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap;",
+        style: "margin-left:4px;border:none;background:var(--accent);color:#FFFFFF;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap;",
       }),
     ]);
 
@@ -3590,7 +3590,7 @@
                 isAud ? el("button", {
                   type: "button",
                   "aria-label": "재생",
-                  style: "width:34px;height:34px;border:none;border-radius:50%;background:#EBF4FF;color:#3182F6;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;",
+                  style: "width:34px;height:34px;border:none;border-radius:50%;background:var(--accent-bg);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;",
                   onClick: () => openAttachmentPreview(att, true),
                 }, [icon("play", 15)]) : null,
                 canDelete ? el("button", {
@@ -4241,7 +4241,7 @@
       onClick: isOwner ? () => openGoalSheet(student) : null,
     }, [
       el("div", { class: "goal-banner-left" }, [
-        el("span", { class: "goal-banner-emoji", style: "color:#3182F6;display:inline-flex;align-items:center;justify-content:center;" }, [icon("target", 19)]),
+        el("span", { class: "goal-banner-emoji", style: "color:var(--accent);display:inline-flex;align-items:center;justify-content:center;" }, [icon("target", 19)]),
         el("div", { class: "goal-banner-text" }, [
           el("span", { class: "goal-banner-lbl", text: "당신의 목표" }),
           el("span", {
@@ -4253,7 +4253,7 @@
       isOwner ? el("span", {
         class: "goal-banner-edit",
         text: hasGoal ? "수정" : "입력",
-        style: "background:#EBF4FF;color:#3182F6;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;flex-shrink:0;",
+        style: "background:var(--accent-bg);color:var(--accent);font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;flex-shrink:0;",
       }) : null,
     ]);
   }
@@ -4588,7 +4588,7 @@
     }
 
     if (filter === "all" || filter === "school") {
-      wrap.appendChild(buildCategoryCard("school", "내신", "#007AFF"));
+      wrap.appendChild(buildCategoryCard("school", "내신", "var(--accent)"));
     }
     if (filter === "all" || filter === "mock") {
       wrap.appendChild(buildCategoryCard("mock", "모의고사", "#0F8A4D"));
@@ -5036,7 +5036,7 @@
       { id: 704, student_id: 900, category: "mock", exam_name: "6월 모의고사", exam_date: shift(-15), score: 87, grade_level: 2, comment: "오답 분석을 꾸준히 해서 독해 속도가 크게 올랐어요." },
     ];
     return {
-      student: { id: 900, name: "김민수", subject: "고2 영어", goal: "다음 모의고사 영어 2등급", color: "#007AFF", join_code: "SAMPLE", linked: false, memo: "" },
+      student: { id: 900, name: "김민수", subject: "고2 영어", goal: "다음 모의고사 영어 2등급", color: "var(--accent)", join_code: "SAMPLE", linked: false, memo: "" },
       lessons,
       homeworks: [],
       daily_items,
@@ -5143,9 +5143,9 @@
       const demoGem = computeGemStatus(demoBundle.daily_logs);
       root.appendChild(el("div", {
         class: "info-strip",
-        style: "background:#EBF4FF;border:1px solid rgba(0,122,255,0.2);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;",
+        style: "background:var(--accent-bg);border:1px solid rgba(0,122,255,0.2);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;",
       }, [
-        el("span", { style: "font-size:12.5px;color:#007AFF;font-weight:700;", text: "예시 화면 미리보기 · 학생을 추가하면 내 화면으로 전환돼요" }),
+        el("span", { style: "font-size:12.5px;color:var(--accent);font-weight:700;", text: "예시 화면 미리보기 · 학생을 추가하면 내 화면으로 전환돼요" }),
       ]));
       const dTabs = el("div", { class: "student-tabs-wrap" }, [
         el("button", { class: "student-tab", type: "button" }, [
@@ -5354,7 +5354,7 @@
             el("button", {
               type: "button",
               text: "초대 전송",
-              style: "border:none;border-radius:10px;background:#EBF4FF;color:#3182F6;font-size:12.5px;font-weight:700;padding:8px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0;",
+              style: "border:none;border-radius:10px;background:var(--accent-bg);color:var(--accent);font-size:12.5px;font-weight:700;padding:8px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0;",
               onClick: shareInvite,
             }),
           ]);
@@ -5547,7 +5547,7 @@
     pill.id = "ptr-pill";
     pill.style.cssText =
       "position:fixed;top:max(10px, env(safe-area-inset-top));left:50%;transform:translate(-50%,-72px);" +
-      "z-index:9000;background:#FFFFFF;color:#3182F6;font-size:12.5px;font-weight:700;" +
+      "z-index:9000;background:#FFFFFF;color:var(--accent);font-size:12.5px;font-weight:700;" +
       "padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,0.12);" +
       "border:1px solid #E5E8EB;display:flex;align-items:center;gap:6px;pointer-events:none;" +
       "transition:transform 0.18s ease, opacity 0.18s ease;opacity:0;white-space:nowrap;" +
