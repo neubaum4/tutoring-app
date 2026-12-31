@@ -1431,12 +1431,12 @@
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --key: #0A84FF !important;
+      --key: var(--accent) !important;
       --on-key: #FFFFFF !important;
-      --blue: #0A84FF !important;
-      --blue-bg: rgba(10, 132, 255, 0.16) !important;
-      --amber: #0A84FF !important;
-      --amber-bg: rgba(10, 132, 255, 0.16) !important;
+      --blue: var(--accent) !important;
+      --blue-bg: var(--accent-bg) !important;
+      --amber: var(--accent) !important;
+      --amber-bg: var(--accent-bg) !important;
       --mac-bg: #000000 !important;
       --mac-win: #1C1C1E !important;
       --mac-tabbar: #2C2C2E !important;
@@ -1550,9 +1550,9 @@
     --quiet: #6B7684 !important;
     --muted: #8B95A1 !important;
     --blue: var(--accent) !important;
-    --blue-bg: #E8F3FF !important;
+    --blue-bg: var(--accent-bg) !important;
     --amber: var(--accent) !important;
-    --amber-bg: #E8F3FF !important;
+    --amber-bg: var(--accent-bg) !important;
     --green: #03B26C !important;
     --green-bg: #E6F8F0 !important;
     --line: rgba(0, 27, 55, 0.06) !important;
@@ -1610,7 +1610,22 @@
   .legend-dot.accent-full { background: var(--accent) !important; }
   .legend-dot.accent-part { background: var(--accent-soft) !important; }
   .student-tab.active { border-bottom-color: var(--accent) !important; color: #191F28 !important; }
-  .seg-btn.active { color: var(--accent) !important; }
+  .seg-btn.active,
+  .segmented .seg-btn.active,
+  button.seg-btn.active {
+    color: var(--accent) !important;
+  }
+  .btn-primary,
+  button.btn-primary,
+  .btn-primary:hover,
+  .btn-primary:active {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+  }
+  .btn-soft, button.btn-soft {
+    background: var(--accent-bg) !important;
+    color: var(--accent) !important;
+  }
   .att-play-btn { background: var(--accent-bg) !important; color: var(--accent) !important; }
   .cal-day.selected .cal-num, .cal-day.today .cal-num {
     background: var(--accent) !important;
@@ -1941,7 +1956,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=65"></script>
+<script src="./supabase-adapter.js?v=66"></script>
 <script>
 (function() {
   "use strict";

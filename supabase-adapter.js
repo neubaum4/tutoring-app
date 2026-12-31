@@ -774,10 +774,16 @@
     function applyAccent(id) {
       const a = ACCENTS.find(x => x.id === id) || ACCENTS[0];
       const r = document.documentElement.style;
-      r.setProperty("--accent", a.main);
-      r.setProperty("--accent-bg", a.bg);
-      r.setProperty("--accent-soft", a.soft);
-      r.setProperty("--accent-mid", a.mid);
+      document.documentElement.dataset.accent = a.id;
+      r.setProperty("--accent", a.main, "important");
+      r.setProperty("--accent-bg", a.bg, "important");
+      r.setProperty("--accent-soft", a.soft, "important");
+      r.setProperty("--accent-mid", a.mid, "important");
+      r.setProperty("--key", a.main, "important");
+      r.setProperty("--blue", a.main, "important");
+      r.setProperty("--blue-bg", a.bg, "important");
+      r.setProperty("--amber", a.main, "important");
+      r.setProperty("--amber-bg", a.bg, "important");
       try { localStorage.setItem(ACCENT_KEY, a.id); } catch (_) {}
       document.querySelectorAll(".accent-opt").forEach(el => {
         el.classList.toggle("active", el.dataset.accentId === a.id);
