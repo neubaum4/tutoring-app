@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=49"></script>
+<script src="./supabase-adapter.js?v=50"></script>
 <script>
 (function() {
   "use strict";
@@ -3488,12 +3488,12 @@
             disabled: state.uploadingKey === key,
             onClick: () => openVoiceRecorderSheet(item, dateISO),
           }, [icon("mic", 15), "녹음"]),
-          el("button", {
+          isOwner ? el("button", {
             class: "btn-secondary",
-            style: "min-height:40px;",
-            text: isOwner ? "확인·메모" : (log && log.note ? "메모 수정" : "메모"),
+            style: "min-height:40px;padding:0 12px;",
+            text: "확인·메모",
             onClick: () => openDailyNoteSheet(item, dateISO, log, isOwner),
-          }),
+          }) : null,
         ]),
       ]));
     });
