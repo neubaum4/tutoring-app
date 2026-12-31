@@ -1692,6 +1692,52 @@
     background: #FFFFFF; color: var(--accent);
     box-shadow: 0 1px 4px rgba(0,0,0,0.08);
   }
+  /* Teacher Notification Inbox button & popover */
+  #owner-inbox-btn {
+    width: 32px; height: 32px; border-radius: 999px; border: none;
+    background: transparent; display: inline-flex; align-items: center;
+    justify-content: center; cursor: pointer; padding: 0; color: #6B7684;
+    position: relative; margin-right: 2px;
+  }
+  #owner-inbox-btn.hidden { display: none !important; }
+  #owner-inbox-dot {
+    position: absolute; top: 5px; right: 5px; width: 7px; height: 7px;
+    border-radius: 999px; background: #EF4444;
+    box-shadow: 0 0 0 1.5px #FFFFFF;
+  }
+  #owner-inbox-dot.hidden { display: none !important; }
+  #owner-inbox-popover {
+    position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 34px);
+    right: 16px; z-index: 9999; width: 292px; max-height: 62vh;
+    background: #FFFFFF; border: 1px solid #EEF1F4;
+    border-radius: 16px; padding: 12px 12px 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  #owner-inbox-popover.hidden { display: none !important; }
+  .inbox-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 700; color: #191F28;
+    padding: 0 4px 10px; border-bottom: 1px solid #F1F3F5;
+  }
+  .inbox-sub { font-size: 11px; font-weight: 600; color: #8B95A1; }
+  .inbox-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-top: 8px; }
+  .inbox-item {
+    width: 100%; border: none; background: #FFFFFF; text-align: left;
+    padding: 9px 10px; border-radius: 10px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .inbox-item.unread { background: var(--accent-bg); }
+  .inbox-item:active { opacity: 0.78; }
+  .inbox-item-top {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; color: #191F28;
+  }
+  .inbox-item-top span { font-size: 11px; color: #8B95A1; font-weight: 500; }
+  .inbox-item-desc { font-size: 12px; color: #4E5968; }
+  .inbox-empty { font-size: 12.5px; color: #8B95A1; text-align: center; padding: 20px 8px; }
+  html[data-shape="sharp"] #owner-inbox-popover,
+  html[data-shape="sharp"] .inbox-item { border-radius: 3px !important; }
   html[data-shape="sharp"] .font-row,
   html[data-shape="sharp"] .font-opt { border-radius: 3px !important; }
   html[data-shape="sharp"] .settings-notif-btn { border-radius: 3px !important; }
@@ -1972,7 +2018,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=69"></script>
+<script src="./supabase-adapter.js?v=70"></script>
 <script>
 (function() {
   "use strict";

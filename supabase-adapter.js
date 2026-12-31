@@ -368,18 +368,11 @@
             completed_count: completed,
             total_count: total,
           });
-          await Promise.allSettled([
-            origFetch(`${SUPABASE_URL}/functions/v1/dynamic-handler`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
-              body: payload,
-            }),
-            origFetch(`${SUPABASE_URL}/functions/v1/send-homework-reminders`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
-              body: payload,
-            }),
-          ]);
+          await origFetch(`${SUPABASE_URL}/functions/v1/send-homework-reminders`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+            body: payload,
+          });
         } catch (_) {}
       })();
 
@@ -917,18 +910,150 @@
     popover.appendChild(shapeSec);
 
     const savedShape = (() => { try { return localStorage.getItem(SHAPE_KEY) || "round"; } catch (_) { return "round"; } })();
+    const INBOX_SEEN_KEY = "gwaoe_notif_seen_v1";
+    const inboxBtn = document.createElement("button");
+    inboxBtn.id = "owner-inbox-btn";
+    inboxBtn.type = "button";
+    inboxBtn.className = "hidden";
+    inboxBtn.setAttribute("aria-label", "숙제 완료 알림함");
+    inboxBtn.innerHTML =
+      '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>' +
+      '<span id="owner-inbox-dot" class="hidden"></span>';
+
+    const inboxPopover = document.createElement("div");
+    inboxPopover.id = "owner-inbox-popover";
+    inboxPopover.className = "hidden";
+    inboxPopover.onclick = (e) => e.stopPropagation();
+
+    function formatNotifTime(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
+      if (diffMin < 1) return "방금 전";
+      if (diffMin < 60) return `${diffMin}분 전`;
+      const now = new Date();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      if (d.toDateString() === now.toDateString()) return `오늘 ${hh}:${mm}`;
+      return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
+    }
+
+    async function loadOwnerInbox(renderList) {
+      try {
+        const { data: sessionData } = await sb.auth.getSession();
+        const roleMeta = sessionData?.session?.user?.user_metadata?.role || "owner";
+        if (!sessionData?.session || roleMeta !== "owner") {
+          inboxBtn.classList.add("hidden");
+          return;
+        }
+        inboxBtn.classList.remove("hidden");
+
+        const { data: logs } = await sb
+          .from("daily_logs")
+          .select("id, student_id, item_id, log_date, stamped, updated_at, created_at")
+          .eq("stamped", true)
+          .order("updated_at", { ascending: false })
+          .limit(20);
+
+        const list = logs || [];
+        const seenAt = Number(localStorage.getItem(INBOX_SEEN_KEY) || "0");
+        const newestTs = list.reduce((mx, r) => Math.max(mx, new Date(r.updated_at || r.created_at || 0).getTime() || 0), 0);
+        const dot = document.getElementById("owner-inbox-dot");
+        if (dot) dot.classList.toggle("hidden", !(newestTs > seenAt));
+
+        if (!renderList) return;
+        inboxPopover.innerHTML = "";
+        const head = document.createElement("div");
+        head.className = "inbox-head";
+        head.innerHTML = '<span>숙제 완료 알림</span><span class="inbox-sub">최신 15건</span>';
+        inboxPopover.appendChild(head);
+
+        if (list.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "inbox-empty";
+          empty.textContent = "아직 도착한 숙제 완료 알림이 없어요.";
+          inboxPopover.appendChild(empty);
+          return;
+        }
+
+        const stIds = [...new Set(list.map(r => r.student_id))];
+        const itIds = [...new Set(list.map(r => r.item_id))];
+        const [{ data: sts }, { data: its }] = await Promise.all([
+          sb.from("students").select("id, name").in("id", stIds),
+          sb.from("daily_items").select("id, title").in("id", itIds),
+        ]);
+        const stMap = Object.fromEntries((sts || []).map(x => [x.id, x.name]));
+        const itMap = Object.fromEntries((its || []).map(x => [x.id, x.title]));
+
+        const body = document.createElement("div");
+        body.className = "inbox-list";
+        list.slice(0, 15).forEach(r => {
+          const ts = new Date(r.updated_at || r.created_at || 0).getTime() || 0;
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "inbox-item" + (ts > seenAt ? " unread" : "");
+          const name = stMap[r.student_id] || "학생";
+          const title = itMap[r.item_id] || "숙제";
+          row.innerHTML =
+            '<div class="inbox-item-top"><strong>' + name + ' 학생</strong><span>' + formatNotifTime(r.updated_at || r.created_at) + '</span></div>' +
+            '<div class="inbox-item-desc">' + r.log_date + ' · ' + title + ' 완료</div>';
+          row.onclick = () => {
+            inboxPopover.classList.add("hidden");
+            if (window.state) {
+              window.state.activeStudentId = r.student_id;
+              window.state.selectedDate = r.log_date;
+              window.state.studentTab = "daily";
+              window.state.ownerView = "student";
+            }
+            if (typeof window.loadStudentDetail === "function") {
+              window.loadStudentDetail(r.student_id, false);
+            } else if (typeof window.render === "function") {
+              window.render();
+            }
+          };
+          body.appendChild(row);
+        });
+        inboxPopover.appendChild(body);
+        if (newestTs > 0) {
+          try { localStorage.setItem(INBOX_SEEN_KEY, String(newestTs)); } catch (_) {}
+          if (dot) dot.classList.add("hidden");
+        }
+      } catch (_) {}
+    }
+
+    inboxBtn.onclick = async (e) => {
+      e.stopPropagation();
+      popover.classList.add("hidden");
+      const willOpen = inboxPopover.classList.contains("hidden");
+      inboxPopover.classList.toggle("hidden", !willOpen);
+      if (willOpen) {
+        inboxPopover.innerHTML = '<div class="inbox-empty">불러오는 중...</div>';
+        await loadOwnerInbox(true);
+      }
+    };
     swatchBtn.onclick = (e) => {
       e.stopPropagation();
+      inboxPopover.classList.add("hidden");
       popover.classList.toggle("hidden");
     };
-    document.addEventListener("click", () => popover.classList.add("hidden"));
+    document.addEventListener("click", () => {
+      popover.classList.add("hidden");
+      inboxPopover.classList.add("hidden");
+    });
     document.body.appendChild(popover);
+    document.body.appendChild(inboxPopover);
 
     applyAccent(savedAccent);
     applyFontSize(savedFont);
     applyShape(savedShape);
 
+    bar.appendChild(inboxBtn);
     bar.appendChild(swatchBtn);
+
+    // Check unread badge silently on load & every 60s
+    setTimeout(() => loadOwnerInbox(false), 1200);
+    setInterval(() => loadOwnerInbox(false), 60000);
 
     const appEl = document.getElementById("app");
     if (appEl && appEl.parentNode) {
