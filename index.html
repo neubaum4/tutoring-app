@@ -1788,7 +1788,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=52"></script>
+<script src="./supabase-adapter.js?v=53"></script>
 <script>
 (function() {
   "use strict";
@@ -1874,6 +1874,8 @@
     "book": '<path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H2Z"/><path d="M22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h8Z"/>',
     "mic": '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>',
     "image": '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/>',
+    "play": '<polygon points="7 5 19 12 7 19 7 5" fill="currentColor" stroke="none"/>',
+    "trash": '<path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6"/>',
     "trash": '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
     "settings": '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
     "star": '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
@@ -3408,41 +3410,46 @@
               ]);
             }
             const isAud = isAudioFile(att.mime_type, att.filename);
-            const attIcon = isImg ? "image" : (isAud ? "play" : "link");
             const displayLabel = isAud ? "음성 녹음" : att.filename;
             return el("div", {
               class: "att-item",
-              style: "width:100%;max-width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow:hidden;",
+              style: "width:100%;max-width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow:hidden;padding:10px 12px 10px 14px;",
             }, [
               el("button", {
                 class: "att-open",
                 type: "button",
-                style: "flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden;text-align:left;",
+                style: "flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden;text-align:left;padding:0;",
                 onClick: () => openAttachmentPreview(att, true),
               }, [
-                icon(attIcon, 16),
                 el("span", {
                   class: "att-name",
                   text: displayLabel,
-                  style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;",
+                  style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:#191F28;",
+                }),
+                el("span", {
+                  class: "att-meta",
+                  text: formatBytes(att.size_bytes),
+                  style: "flex-shrink:0;white-space:nowrap;font-size:12px;color:#8B95A1;",
                 }),
               ]),
-              el("span", {
-                class: "att-meta",
-                text: formatBytes(att.size_bytes),
-                style: "flex-shrink:0;white-space:nowrap;font-size:12px;",
-              }),
-              canDelete ? el("button", {
-                type: "button",
-                text: "삭제",
-                style: "border:none;background:#FEECEC;color:#E5484D;font-size:12px;font-weight:700;padding:6px 10px;border-radius:10px;cursor:pointer;white-space:nowrap;flex-shrink:0;",
-                "aria-label": "파일 삭제",
-                onClick: () => openConfirm("파일 삭제", isAud ? "이 음성 녹음을 삭제할까요?" : `${att.filename} 파일을 삭제할까요?`, "삭제", async () => {
+              el("div", { style: "display:flex;align-items:center;gap:6px;flex-shrink:0;" }, [
+                isAud ? el("button", {
+                  type: "button",
+                  "aria-label": "재생",
+                  style: "width:34px;height:34px;border:none;border-radius:50%;background:#EBF4FF;color:#3182F6;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;",
+                  onClick: () => openAttachmentPreview(att, true),
+                }, [icon("play", 15)]) : null,
+                canDelete ? el("button", {
+                  type: "button",
+                  "aria-label": "파일 삭제",
+                  style: "width:34px;height:34px;border:none;border-radius:10px;background:#FEECEC;color:#E5484D;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;",
+                  onClick: () => openConfirm("파일 삭제", isAud ? "이 음성 녹음을 삭제할까요?" : `${att.filename} 파일을 삭제할까요?`, "삭제", async () => {
                   await api(`api/daily-attachments/${att.id}`, { method: "DELETE" });
                   showToast("파일을 삭제했어요.");
                   await loadMe(true);
                 }, true),
-              }) : null,
+              }, [icon("trash", 15)]) : null,
+              ]),
             ]);
           }))
         : null;
