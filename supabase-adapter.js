@@ -682,9 +682,10 @@
     const pushBtn = document.createElement("button");
     pushBtn.id = "sb-push-btn";
     pushBtn.type = "button";
-    pushBtn.textContent = "🔔";
+    const BELL_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+    pushBtn.innerHTML = BELL_SVG;
     pushBtn.setAttribute("aria-label", "알림 켜기");
-    pushBtn.style.cssText = "border:none;background:transparent;font-size:17px;padding:4px 2px;cursor:pointer;opacity:0.42;transition:opacity .2s ease;";
+    pushBtn.style.cssText = "border:none;background:transparent;color:#9CA3AF;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;cursor:pointer;transition:color .2s ease;";
 
     async function refreshPushLabel() {
       try {
@@ -692,9 +693,9 @@
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
         if (sub && Notification.permission === "granted") {
-          pushBtn.textContent = "🔔";
+          pushBtn.innerHTML = BELL_SVG;
           pushBtn.setAttribute("aria-label", "알림 켜짐");
-          pushBtn.style.opacity = "1";
+          pushBtn.style.color = "#3182F6";
         }
       } catch (e) {}
     }
@@ -730,9 +731,9 @@
           updated_at: new Date().toISOString(),
         }, { onConflict: "endpoint" });
         if (error) { alert("알림 저장 실패: " + error.message); return; }
-        pushBtn.textContent = "🔔";
+        pushBtn.innerHTML = BELL_SVG;
         pushBtn.setAttribute("aria-label", "알림 켜짐");
-        pushBtn.style.opacity = "1";
+        pushBtn.style.color = "#3182F6";
         alert("숙제 리마인드 알림이 켜졌어요!");
       } catch (err) {
         alert("알림 설정 중 오류: " + (err.message || err));

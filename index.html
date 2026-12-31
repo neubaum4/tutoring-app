@@ -1796,7 +1796,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=55"></script>
+<script src="./supabase-adapter.js?v=56"></script>
 <script>
 (function() {
   "use strict";
@@ -1884,6 +1884,7 @@
     "image": '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/>',
     "play": '<polygon points="7 5 19 12 7 19 7 5" fill="currentColor" stroke="none"/>',
     "trash": '<path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6"/>',
+    "target": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
     "trash": '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
     "settings": '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
     "star": '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
@@ -4095,7 +4096,7 @@
       onClick: isOwner ? () => openGoalSheet(student) : null,
     }, [
       el("div", { class: "goal-banner-left" }, [
-        el("span", { class: "goal-banner-emoji", text: "🎯" }),
+        el("span", { class: "goal-banner-emoji", style: "color:#3182F6;display:inline-flex;align-items:center;justify-content:center;" }, [icon("target", 19)]),
         el("div", { class: "goal-banner-text" }, [
           el("span", { class: "goal-banner-lbl", text: "당신의 목표" }),
           el("span", {
