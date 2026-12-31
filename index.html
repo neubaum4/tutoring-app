@@ -1565,17 +1565,25 @@
     --line-strong: rgba(0, 27, 55, 0.1) !important;
   }
   html, body {
-    background: #F2F4F6 !important;
+    background: #FFFFFF !important;
     color: #191F28 !important;
     letter-spacing: -0.02em;
   }
   .app-shell {
-    background: #F2F4F6 !important;
+    background: #FFFFFF !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     margin: 0 auto !important;
     padding: 6px 16px 104px !important;
+  }
+  .card, .daily-card, .goal-banner, .segmented, .date-bar, .summary-bar, .info-strip {
+    background: #FFFFFF !important;
+    border: 1px solid #EEF1F4 !important;
+    box-shadow: none !important;
+  }
+  #sb-inline-bar {
+    background: #FFFFFF !important;
   }
   .goal-banner {
     color: #191F28 !important;
@@ -1788,7 +1796,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=53"></script>
+<script src="./supabase-adapter.js?v=54"></script>
 <script>
 (function() {
   "use strict";
