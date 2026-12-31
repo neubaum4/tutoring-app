@@ -911,6 +911,16 @@
 
     const savedShape = (() => { try { return localStorage.getItem(SHAPE_KEY) || "round"; } catch (_) { return "round"; } })();
     const INBOX_SEEN_KEY = "gwaoe_notif_seen_v1";
+    const INBOX_DISMISSED_KEY = "gwaoe_notif_dismissed_v1";
+    function getDismissedIds() {
+      try { return new Set(JSON.parse(localStorage.getItem(INBOX_DISMISSED_KEY) || "[]")); } catch (_) { return new Set(); }
+    }
+    function saveDismissedIds(set) {
+      try {
+        const arr = [...set].slice(-200);
+        localStorage.setItem(INBOX_DISMISSED_KEY, JSON.stringify(arr));
+      } catch (_) {}
+    }
     const inboxBtn = document.createElement("button");
     inboxBtn.id = "owner-inbox-btn";
     inboxBtn.type = "button";
@@ -949,24 +959,48 @@
         }
         inboxBtn.classList.remove("hidden");
 
-        const { data: logs } = await sb
+        const { data: logs, error: logsErr } = await sb
           .from("daily_logs")
-          .select("id, student_id, item_id, log_date, stamped, updated_at, created_at")
+          .select("*")
           .eq("stamped", true)
-          .order("updated_at", { ascending: false })
-          .limit(20);
+          .order("id", { ascending: false })
+          .limit(30);
 
-        const list = logs || [];
+        if (logsErr) {
+          if (renderList) {
+            inboxPopover.innerHTML = '<div class="inbox-head"><span>숙제 완료 알림</span></div><div class="inbox-empty">알림을 불러오지 못했어요.</div>';
+          }
+          return;
+        }
+
+        const dismissed = getDismissedIds();
+        const list = (logs || []).filter(r => !dismissed.has(r.id));
         const seenAt = Number(localStorage.getItem(INBOX_SEEN_KEY) || "0");
-        const newestTs = list.reduce((mx, r) => Math.max(mx, new Date(r.updated_at || r.created_at || 0).getTime() || 0), 0);
+        const newestId = list.reduce((mx, r) => Math.max(mx, Number(r.id) || 0), 0);
         const dot = document.getElementById("owner-inbox-dot");
-        if (dot) dot.classList.toggle("hidden", !(newestTs > seenAt));
+        if (dot) dot.classList.toggle("hidden", !(newestId > seenAt && list.length > 0));
 
         if (!renderList) return;
         inboxPopover.innerHTML = "";
         const head = document.createElement("div");
         head.className = "inbox-head";
-        head.innerHTML = '<span>숙제 완료 알림</span><span class="inbox-sub">최신 15건</span>';
+        const headTitle = document.createElement("span");
+        headTitle.textContent = "숙제 완료 알림";
+        head.appendChild(headTitle);
+        if (list.length > 0) {
+          const clearBtn = document.createElement("button");
+          clearBtn.type = "button";
+          clearBtn.className = "inbox-clear-all";
+          clearBtn.textContent = "전체 지우기";
+          clearBtn.onclick = (e) => {
+            e.stopPropagation();
+            const d = getDismissedIds();
+            list.forEach(r => d.add(r.id));
+            saveDismissedIds(d);
+            loadOwnerInbox(true);
+          };
+          head.appendChild(clearBtn);
+        }
         inboxPopover.appendChild(head);
 
         if (list.length === 0) {
@@ -988,15 +1022,18 @@
 
         const body = document.createElement("div");
         body.className = "inbox-list";
-        list.slice(0, 15).forEach(r => {
-          const ts = new Date(r.updated_at || r.created_at || 0).getTime() || 0;
+        list.forEach(r => {
+          const isUnread = (Number(r.id) || 0) > seenAt;
+          const wrapRow = document.createElement("div");
+          wrapRow.className = "inbox-item-wrap" + (isUnread ? " unread" : "");
           const row = document.createElement("button");
           row.type = "button";
-          row.className = "inbox-item" + (ts > seenAt ? " unread" : "");
+          row.className = "inbox-item";
           const name = stMap[r.student_id] || "학생";
           const title = itMap[r.item_id] || "숙제";
+          const stampTime = r.stamped_at || r.updated_at || r.created_at;
           row.innerHTML =
-            '<div class="inbox-item-top"><strong>' + name + ' 학생</strong><span>' + formatNotifTime(r.updated_at || r.created_at) + '</span></div>' +
+            '<div class="inbox-item-top"><strong>' + name + ' 학생</strong><span>' + formatNotifTime(stampTime) + '</span></div>' +
             '<div class="inbox-item-desc">' + r.log_date + ' · ' + title + ' 완료</div>';
           row.onclick = () => {
             inboxPopover.classList.add("hidden");
@@ -1012,11 +1049,26 @@
               window.render();
             }
           };
-          body.appendChild(row);
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "inbox-item-del";
+          delBtn.setAttribute("aria-label", "알림 지우기");
+          delBtn.textContent = "×";
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            const d = getDismissedIds();
+            d.add(r.id);
+            saveDismissedIds(d);
+            wrapRow.remove();
+            if (body.children.length === 0) loadOwnerInbox(true);
+          };
+          wrapRow.appendChild(row);
+          wrapRow.appendChild(delBtn);
+          body.appendChild(wrapRow);
         });
         inboxPopover.appendChild(body);
-        if (newestTs > 0) {
-          try { localStorage.setItem(INBOX_SEEN_KEY, String(newestTs)); } catch (_) {}
+        if (newestId > 0) {
+          try { localStorage.setItem(INBOX_SEEN_KEY, String(newestId)); } catch (_) {}
           if (dot) dot.classList.add("hidden");
         }
       } catch (_) {}

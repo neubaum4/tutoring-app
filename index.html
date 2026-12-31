@@ -1652,7 +1652,7 @@
   }
   #accent-swatch-btn:active { transform: scale(0.9); color: var(--accent); }
   #accent-popover {
-    position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 34px);
+    position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 48px);
     right: 16px; z-index: 9999; width: 256px;
     background: #FFFFFF; border: 1px solid #EEF1F4;
     border-radius: 16px; padding: 12px 14px;
@@ -1707,7 +1707,7 @@
   }
   #owner-inbox-dot.hidden { display: none !important; }
   #owner-inbox-popover {
-    position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 34px);
+    position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 48px);
     right: 16px; z-index: 9999; width: 292px; max-height: 62vh;
     background: #FFFFFF; border: 1px solid #EEF1F4;
     border-radius: 16px; padding: 12px 12px 8px;
@@ -1720,14 +1720,29 @@
     font-size: 13px; font-weight: 700; color: #191F28;
     padding: 0 4px 10px; border-bottom: 1px solid #F1F3F5;
   }
-  .inbox-sub { font-size: 11px; font-weight: 600; color: #8B95A1; }
+  .inbox-clear-all {
+    border: none; background: transparent; color: #8B95A1;
+    font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 2px 4px;
+  }
+  .inbox-clear-all:active { color: #191F28; }
   .inbox-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-top: 8px; }
+  .inbox-item-wrap {
+    display: flex; align-items: center; gap: 4px;
+    border-radius: 10px; background: #FFFFFF;
+  }
+  .inbox-item-wrap.unread { background: var(--accent-bg); }
   .inbox-item {
-    width: 100%; border: none; background: #FFFFFF; text-align: left;
-    padding: 9px 10px; border-radius: 10px; cursor: pointer;
+    flex: 1; min-width: 0; border: none; background: transparent; text-align: left;
+    padding: 9px 6px 9px 10px; cursor: pointer;
     display: flex; flex-direction: column; gap: 2px;
   }
-  .inbox-item.unread { background: var(--accent-bg); }
+  .inbox-item-del {
+    width: 28px; height: 28px; flex-shrink: 0; border: none;
+    background: transparent; color: #9CA3AF; font-size: 17px; line-height: 1;
+    cursor: pointer; border-radius: 999px; margin-right: 4px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .inbox-item-del:active { background: #F1F3F5; color: #EF4444; }
   .inbox-item:active { opacity: 0.78; }
   .inbox-item-top {
     display: flex; align-items: center; justify-content: space-between;
@@ -2018,7 +2033,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=71"></script>
+<script src="./supabase-adapter.js?v=72"></script>
 <script>
 (function() {
   "use strict";
