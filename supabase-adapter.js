@@ -682,10 +682,20 @@
     const pushBtn = document.createElement("button");
     pushBtn.id = "sb-push-btn";
     pushBtn.type = "button";
-    const BELL_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
-    pushBtn.innerHTML = BELL_SVG;
-    pushBtn.setAttribute("aria-label", "알림 켜기");
-    pushBtn.style.cssText = "border:none;background:transparent;color:#9CA3AF;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;cursor:pointer;transition:color .2s ease;";
+    const BELL_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+    const GEAR_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+    function setPushBtnState(isOn) {
+      pushBtn.classList.toggle("on", Boolean(isOn));
+      pushBtn.setAttribute("aria-label", isOn ? "알림 켜짐" : "알림 켜기");
+      pushBtn.innerHTML =
+        '<span style="display:inline-flex;align-items:center;gap:6px;">' +
+        BELL_SVG +
+        '<span>' + (isOn ? "알림 켜짐" : "알림 켜기") + '</span></span>' +
+        '<span style="font-size:11px;font-weight:700;opacity:0.85;">' + (isOn ? "ON" : "OFF") + '</span>';
+    }
+    pushBtn.className = "settings-notif-btn";
+    pushBtn.style.cssText = "";
+    setPushBtnState(false);
 
     async function refreshPushLabel() {
       try {
@@ -693,9 +703,7 @@
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
         if (sub && Notification.permission === "granted") {
-          pushBtn.innerHTML = BELL_SVG;
-          pushBtn.setAttribute("aria-label", "알림 켜짐");
-          pushBtn.style.color = "var(--accent)";
+          setPushBtnState(true);
         }
       } catch (e) {}
     }
@@ -731,9 +739,7 @@
           updated_at: new Date().toISOString(),
         }, { onConflict: "endpoint" });
         if (error) { alert("알림 저장 실패: " + error.message); return; }
-        pushBtn.innerHTML = BELL_SVG;
-        pushBtn.setAttribute("aria-label", "알림 켜짐");
-        pushBtn.style.color = "var(--accent)";
+        setPushBtnState(true);
         alert("숙제 리마인드 알림이 켜졌어요!");
       } catch (err) {
         alert("알림 설정 중 오류: " + (err.message || err));
@@ -777,7 +783,7 @@
         el.classList.toggle("active", el.dataset.accentId === a.id);
       });
       if (pushBtn.getAttribute("aria-label") === "알림 켜짐") {
-        pushBtn.style.color = "var(--accent)";
+        setPushBtnState(true);
       }
     }
     const savedAccent = (() => { try { return localStorage.getItem(ACCENT_KEY) || "blue"; } catch (_) { return "blue"; } })();
@@ -785,14 +791,31 @@
     const swatchBtn = document.createElement("button");
     swatchBtn.id = "accent-swatch-btn";
     swatchBtn.type = "button";
-    swatchBtn.setAttribute("aria-label", "포인트 컬러 선택");
-    swatchBtn.innerHTML = '<span class="swatch-core"></span>';
+    swatchBtn.setAttribute("aria-label", "설정");
+    swatchBtn.innerHTML = GEAR_SVG;
 
     const popover = document.createElement("div");
     popover.id = "accent-popover";
     popover.className = "hidden";
     popover.onclick = (e) => e.stopPropagation();
 
+    const notifSec = document.createElement("div");
+    const notifLbl = document.createElement("div");
+    notifLbl.className = "settings-sec-label";
+    notifLbl.textContent = "알림";
+    notifSec.appendChild(notifLbl);
+    notifSec.appendChild(pushBtn);
+    popover.appendChild(notifSec);
+
+    const div1 = document.createElement("div");
+    div1.className = "settings-divider";
+    popover.appendChild(div1);
+
+    const colorSec = document.createElement("div");
+    const colorLbl = document.createElement("div");
+    colorLbl.className = "settings-sec-label";
+    colorLbl.textContent = "포인트 컬러";
+    colorSec.appendChild(colorLbl);
     const accentRow = document.createElement("div");
     accentRow.className = "accent-row";
     ACCENTS.forEach(a => {
@@ -809,8 +832,14 @@
       };
       accentRow.appendChild(dot);
     });
-    popover.appendChild(accentRow);
+    colorSec.appendChild(accentRow);
+    popover.appendChild(colorSec);
 
+    const shapeSec = document.createElement("div");
+    const shapeLbl = document.createElement("div");
+    shapeLbl.className = "settings-sec-label";
+    shapeLbl.textContent = "모양";
+    shapeSec.appendChild(shapeLbl);
     const SHAPE_KEY = "gwaoe_shape_v1";
     function applyShape(mode) {
       const m = mode === "sharp" ? "sharp" : "round";
@@ -837,7 +866,8 @@
       };
       shapeRow.appendChild(b);
     });
-    popover.appendChild(shapeRow);
+    shapeSec.appendChild(shapeRow);
+    popover.appendChild(shapeSec);
 
     const savedShape = (() => { try { return localStorage.getItem(SHAPE_KEY) || "round"; } catch (_) { return "round"; } })();
     swatchBtn.onclick = (e) => {
@@ -851,7 +881,6 @@
     applyShape(savedShape);
 
     bar.appendChild(swatchBtn);
-    bar.appendChild(pushBtn);
 
     const appEl = document.getElementById("app");
     if (appEl && appEl.parentNode) {
