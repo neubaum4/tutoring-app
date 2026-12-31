@@ -849,7 +849,10 @@
       try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (_) {}
     }
     if (typeof window.loadMe === "function") {
-      try { window.loadMe(false); } catch (_) {}
+      try {
+        const hasCachedScreen = Boolean(window.state && window.state.role);
+        window.loadMe(hasCachedScreen || Boolean(document.querySelector(".app-shell")));
+      } catch (_) {}
     }
   }
 
