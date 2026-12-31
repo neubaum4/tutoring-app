@@ -1805,7 +1805,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=61"></script>
+<script src="./supabase-adapter.js?v=62"></script>
 <script>
 (function() {
   "use strict";
@@ -3356,7 +3356,7 @@
 
       let stampCls = "stamp-btn";
       let stampInner;
-      let subText = "아직 업로드 전";
+      let subText = "";
       if (isStamped && status === "checked") {
         stampCls += " checked";
         stampInner = icon("check", 22);
@@ -3498,7 +3498,7 @@
               el("span", { class: "daily-title", text: item.title }),
               item.only_date ? el("span", { class: "badge badge-blue", style: "font-size:11px;padding:2px 7px;", text: "추가 숙제" }) : null,
             ]),
-            el("div", { class: "daily-sub", text: subText }),
+            subText ? el("div", { class: "daily-sub", text: subText }) : null,
           ]),
           (isOwner && item.only_date) ? el("button", {
             class: "btn-icon",
