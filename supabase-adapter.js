@@ -695,7 +695,7 @@
         if (sub && Notification.permission === "granted") {
           pushBtn.innerHTML = BELL_SVG;
           pushBtn.setAttribute("aria-label", "알림 켜짐");
-          pushBtn.style.color = "#3182F6";
+          pushBtn.style.color = "var(--accent)";
         }
       } catch (e) {}
     }
@@ -733,7 +733,7 @@
         if (error) { alert("알림 저장 실패: " + error.message); return; }
         pushBtn.innerHTML = BELL_SVG;
         pushBtn.setAttribute("aria-label", "알림 켜짐");
-        pushBtn.style.color = "#3182F6";
+        pushBtn.style.color = "var(--accent)";
         alert("숙제 리마인드 알림이 켜졌어요!");
       } catch (err) {
         alert("알림 설정 중 오류: " + (err.message || err));
@@ -756,6 +756,101 @@
       window.location.reload();
     };
 
+    const ACCENTS = [
+      { id: "blue",     name: "블루",     main: "#3182F6", bg: "#EBF4FF", soft: "#93C5FD", mid: "#60A5FA" },
+      { id: "mono",     name: "블랙",     main: "#191F28", bg: "#F2F4F6", soft: "#9CA3AF", mid: "#4E5968" },
+      { id: "green",    name: "그린",     main: "#0F8A4D", bg: "#EAF7F0", soft: "#86EFAC", mid: "#22A363" },
+      { id: "purple",   name: "퍼플",     main: "#7C5CFA", bg: "#F2EFFF", soft: "#C4B5FD", mid: "#957DFC" },
+      { id: "coral",    name: "코랄",     main: "#E85D75", bg: "#FEEEF1", soft: "#FDA4AF", mid: "#EF768B" },
+      { id: "burgundy", name: "버건디",   main: "#8C2D47", bg: "#F8EDF0", soft: "#D4A1AE", mid: "#A94A64" },
+    ];
+    const ACCENT_KEY = "gwaoe_accent_v1";
+    function applyAccent(id) {
+      const a = ACCENTS.find(x => x.id === id) || ACCENTS[0];
+      const r = document.documentElement.style;
+      r.setProperty("--accent", a.main);
+      r.setProperty("--accent-bg", a.bg);
+      r.setProperty("--accent-soft", a.soft);
+      r.setProperty("--accent-mid", a.mid);
+      try { localStorage.setItem(ACCENT_KEY, a.id); } catch (_) {}
+      document.querySelectorAll(".accent-opt").forEach(el => {
+        el.classList.toggle("active", el.dataset.accentId === a.id);
+      });
+      if (pushBtn.getAttribute("aria-label") === "알림 켜짐") {
+        pushBtn.style.color = "var(--accent)";
+      }
+    }
+    const savedAccent = (() => { try { return localStorage.getItem(ACCENT_KEY) || "blue"; } catch (_) { return "blue"; } })();
+
+    const swatchBtn = document.createElement("button");
+    swatchBtn.id = "accent-swatch-btn";
+    swatchBtn.type = "button";
+    swatchBtn.setAttribute("aria-label", "포인트 컬러 선택");
+    swatchBtn.innerHTML = '<span class="swatch-core"></span>';
+
+    const popover = document.createElement("div");
+    popover.id = "accent-popover";
+    popover.className = "hidden";
+    popover.onclick = (e) => e.stopPropagation();
+
+    const accentRow = document.createElement("div");
+    accentRow.className = "accent-row";
+    ACCENTS.forEach(a => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "accent-opt";
+      dot.dataset.accentId = a.id;
+      dot.title = a.name;
+      dot.setAttribute("aria-label", a.name);
+      dot.style.background = a.main;
+      dot.onclick = (e) => {
+        e.stopPropagation();
+        applyAccent(a.id);
+      };
+      accentRow.appendChild(dot);
+    });
+    popover.appendChild(accentRow);
+
+    const SHAPE_KEY = "gwaoe_shape_v1";
+    function applyShape(mode) {
+      const m = mode === "sharp" ? "sharp" : "round";
+      document.documentElement.dataset.shape = m;
+      try { localStorage.setItem(SHAPE_KEY, m); } catch (_) {}
+      popover.querySelectorAll(".shape-opt").forEach(el => {
+        el.classList.toggle("active", el.dataset.shapeMode === m);
+      });
+    }
+    const shapeRow = document.createElement("div");
+    shapeRow.className = "shape-row";
+    [
+      { id: "round", label: "둥글게", icon: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="12" height="12" rx="5"/></svg>' },
+      { id: "sharp", label: "각지게", icon: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="12" height="12" rx="0.8"/></svg>' },
+    ].forEach(s => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "shape-opt";
+      b.dataset.shapeMode = s.id;
+      b.innerHTML = s.icon + "<span>" + s.label + "</span>";
+      b.onclick = (e) => {
+        e.stopPropagation();
+        applyShape(s.id);
+      };
+      shapeRow.appendChild(b);
+    });
+    popover.appendChild(shapeRow);
+
+    const savedShape = (() => { try { return localStorage.getItem(SHAPE_KEY) || "round"; } catch (_) { return "round"; } })();
+    swatchBtn.onclick = (e) => {
+      e.stopPropagation();
+      popover.classList.toggle("hidden");
+    };
+    document.addEventListener("click", () => popover.classList.add("hidden"));
+    document.body.appendChild(popover);
+
+    applyAccent(savedAccent);
+    applyShape(savedShape);
+
+    bar.appendChild(swatchBtn);
     bar.appendChild(pushBtn);
 
     const appEl = document.getElementById("app");

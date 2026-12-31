@@ -1579,6 +1579,132 @@
   #sb-inline-bar {
     background: #FFFFFF !important;
   }
+  /* Accent Theme System (pure white canvas preserved!) */
+  :root {
+    --accent: #3182F6;
+    --accent-bg: #EBF4FF;
+    --accent-soft: #93C5FD;
+    --accent-mid: #60A5FA;
+    --blue: var(--accent) !important;
+    --blue-bg: var(--accent-bg) !important;
+  }
+  .btn-primary, .btn-primary:hover, .btn-primary:active {
+    background: var(--accent) !important;
+  }
+  .goal-banner-edit {
+    background: var(--accent-bg) !important;
+    color: var(--accent) !important;
+  }
+  .goal-banner-emoji {
+    color: var(--accent) !important;
+  }
+  .cal-stamp-seal.full, .hero-stamp.full {
+    color: var(--accent) !important;
+    background: var(--accent-bg) !important;
+    border-color: var(--accent) !important;
+  }
+  .cal-stamp-seal.part, .hero-stamp.part {
+    color: var(--accent-mid) !important;
+    border-color: var(--accent-soft) !important;
+  }
+  .legend-dot.accent-full { background: var(--accent) !important; }
+  .legend-dot.accent-part { background: var(--accent-soft) !important; }
+  .student-tab.active { border-bottom-color: var(--accent) !important; color: #191F28 !important; }
+  .seg-btn.active { color: var(--accent) !important; }
+  .att-play-btn { background: var(--accent-bg) !important; color: var(--accent) !important; }
+  .cal-day.selected .cal-num, .cal-day.today .cal-num {
+    background: var(--accent) !important;
+  }
+  .stamp-btn.stamped {
+    border-color: var(--accent) !important;
+    color: var(--accent) !important;
+    background: var(--accent-bg) !important;
+  }
+  .badge-blue {
+    background: var(--accent-bg) !important;
+    color: var(--accent) !important;
+  }
+  .date-pill-today, .date-bar .badge {
+    background: var(--accent-bg) !important;
+    color: var(--accent) !important;
+  }
+  /* Inline minimal accent swatch picker */
+  #accent-swatch-btn {
+    width: 28px; height: 28px; border-radius: 999px; border: none;
+    background: transparent; display: inline-flex; align-items: center;
+    justify-content: center; cursor: pointer; padding: 0;
+  }
+  #accent-swatch-btn .swatch-core {
+    width: 15px; height: 15px; border-radius: 999px;
+    background: var(--accent);
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.65), 0 0 0 1px rgba(0,0,0,0.08);
+    transition: transform .15s ease, background .2s ease;
+  }
+  #accent-swatch-btn:active .swatch-core { transform: scale(0.88); }
+  #accent-popover {
+    position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 34px);
+    right: 16px; z-index: 9999;
+    background: #FFFFFF; border: 1px solid #EEF1F4;
+    border-radius: 16px; padding: 10px 12px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.10);
+    display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+  }
+  .accent-row { display: flex; align-items: center; gap: 9px; }
+  .shape-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    padding-top: 8px; border-top: 1px solid #F1F3F5;
+  }
+  .shape-opt {
+    border: 1px solid #E5E8EB; background: #FFFFFF; color: #4E5968;
+    font-size: 12px; font-weight: 600; padding: 6px 8px;
+    border-radius: 8px; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; gap: 5px;
+    transition: all .15s ease;
+  }
+  .shape-opt.active {
+    border-color: var(--accent); background: var(--accent-bg); color: var(--accent);
+  }
+  /* Sharp (각진 네모) shape mode */
+  html[data-shape="sharp"] .card,
+  html[data-shape="sharp"] .cal-card,
+  html[data-shape="sharp"] .daily-card,
+  html[data-shape="sharp"] .goal-banner,
+  html[data-shape="sharp"] .info-strip,
+  html[data-shape="sharp"] .summary-card,
+  html[data-shape="sharp"] .att-audio-pill,
+  html[data-shape="sharp"] .att-thumb-wrap,
+  html[data-shape="sharp"] .att-thumb-wrap img,
+  html[data-shape="sharp"] .btn-primary,
+  html[data-shape="sharp"] .btn-secondary,
+  html[data-shape="sharp"] .btn-soft,
+  html[data-shape="sharp"] .btn-danger-soft,
+  html[data-shape="sharp"] .btn-icon,
+  html[data-shape="sharp"] .seg-control,
+  html[data-shape="sharp"] .seg-btn,
+  html[data-shape="sharp"] .goal-banner-edit,
+  html[data-shape="sharp"] .badge,
+  html[data-shape="sharp"] input,
+  html[data-shape="sharp"] select,
+  html[data-shape="sharp"] textarea,
+  html[data-shape="sharp"] #accent-popover,
+  html[data-shape="sharp"] .shape-opt {
+    border-radius: 3px !important;
+  }
+  html[data-shape="sharp"] .stamp-btn,
+  html[data-shape="sharp"] .cal-stamp-seal,
+  html[data-shape="sharp"] .hero-stamp {
+    border-radius: 4px !important;
+  }
+  #accent-popover.hidden { display: none !important; }
+  .accent-opt {
+    width: 24px; height: 24px; border-radius: 999px; border: none;
+    cursor: pointer; padding: 0; position: relative;
+    transition: transform .15s ease;
+  }
+  .accent-opt:active { transform: scale(0.9); }
+  .accent-opt.active {
+    box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3.5px #191F28;
+  }
   /* Subtle overall font scale-down (~6%) for crisp, airy density */
   html { font-size: 14.5px !important; }
   body { font-size: 14px !important; }
@@ -1805,7 +1931,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=62"></script>
+<script src="./supabase-adapter.js?v=63"></script>
 <script>
 (function() {
   "use strict";
@@ -3664,9 +3790,9 @@
       el("div", { class: "cal-weekdays" }, WEEKDAYS.map(w => el("div", { text: w }))),
       grid,
       el("div", { class: "cal-legend" }, [
-        el("span", { class: "legend-item" }, [el("span", { class: "legend-dot", style: "background:#3182F6;" }), "참 잘했어요 (전체 완료)"]),
-        el("span", { class: "legend-item" }, [el("span", { class: "legend-dot", style: "background:#93C5FD;" }), "한 걸음 더 (일부 완료)"]),
-        el("span", { class: "legend-item" }, [el("span", { class: "legend-dot", style: "background:var(--blue);opacity:0.45;" }), "수업일"]),
+        el("span", { class: "legend-item" }, [el("span", { class: "legend-dot accent-full", style: "background:var(--accent);" }), "참 잘했어요 (전체 완료)"]),
+        el("span", { class: "legend-item" }, [el("span", { class: "legend-dot accent-part", style: "background:var(--accent-soft);" }), "한 걸음 더 (일부 완료)"]),
+        el("span", { class: "legend-item" }, [el("span", { class: "legend-dot", style: "background:var(--accent);opacity:0.4;" }), "수업일"]),
       ]),
     ]));
 
