@@ -2107,7 +2107,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=75"></script>
+<script src="./supabase-adapter.js?v=76"></script>
 <script>
 (function() {
   "use strict";
@@ -3663,15 +3663,45 @@
     });
     msgInput.value = defaultMsg;
 
+    const fallbackBox = el("div", {
+      style: "display:none;background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#92400E;line-height:1.45;",
+    });
+
+    const shareKakaoBtn = el("button", {
+      class: "btn-secondary",
+      style: "width:100%;border-radius:14px;min-height:42px;background:#FEE500 !important;color:#191F28 !important;font-weight:700 !important;border:none !important;",
+      text: "카톡·문자로 보내기",
+      onClick: async () => {
+        const text = msgInput.value.trim() || defaultMsg;
+        const shareText = `[과외숙제했나요?] ${text}\n\nhttps://gwaoe-check.vercel.app/?tab=daily`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: "과외숙제했나요?", text: shareText });
+            closeSheet();
+            return;
+          } catch (e) {
+            if (e && e.name === "AbortError") return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(shareText);
+          showToast("안내 문구와 링크를 복사했어요! 카톡에 붙여 넣어 주세요.");
+        } catch (_) {
+          showToast("복사에 실패했어요. 문구를 길게 눌러 복사해 주세요.");
+        }
+      },
+    });
+
     const sendBtn = el("button", {
       class: "btn-primary",
       style: "width:100%;border-radius:14px;min-height:44px;",
-      text: `${studentName} 학생에게 알림 보내기`,
+      text: `${studentName} 학생에게 앱 알림 보내기`,
       onClick: async () => {
         const text = msgInput.value.trim();
         if (!text) { showToast("알림 문구를 입력해 주세요."); return; }
         sendBtn.disabled = true;
         sendBtn.textContent = "보내는 중…";
+        fallbackBox.style.display = "none";
         try {
           if (typeof window.sendStudentRemind !== "function") {
             throw new Error("알림 기능을 불러오지 못했어요. 새로고침해 주세요.");
@@ -3681,27 +3711,33 @@
             log_date: dateISO,
             message: text,
           });
-          closeSheet();
           if (res && res.sent > 0) {
+            closeSheet();
             showToast(`🔔 ${studentName} 학생에게 알림을 보냈어요!`);
           } else {
-            showToast(`${studentName} 학생이 아직 앱 알림을 켜 두지 않았어요.`);
+            fallbackBox.textContent = `${studentName} 학생이 아직 앱 알림을 켜 두지 않았어요. 아래 버튼으로 카톡·문자에 바로 보내실 수 있어요!`;
+            fallbackBox.style.display = "block";
+            sendBtn.disabled = false;
+            sendBtn.textContent = `${studentName} 학생에게 앱 알림 다시 보내기`;
           }
         } catch (err) {
+          fallbackBox.textContent = `앱 알림 전송에 실패했어요(${err.message || "오류"}). 아래 버튼으로 카톡·문자에 바로 보내실 수 있어요!`;
+          fallbackBox.style.display = "block";
           sendBtn.disabled = false;
-          sendBtn.textContent = `${studentName} 학생에게 알림 보내기`;
-          showToast(err.message || "알림 전송에 실패했어요.");
+          sendBtn.textContent = `${studentName} 학생에게 앱 알림 다시 보내기`;
         }
       },
     });
 
     openSheet("학생에게 숙제 알림 보내기", [
-      el("div", { style: "font-size:13px;color:var(--quiet);line-height:1.45;", text: "학생이 홈 화면 앱에서 알림을 켜 두었다면 잠금화면으로 바로 도착해요." }),
+      el("div", { style: "font-size:13px;color:var(--quiet);line-height:1.45;", text: "앱 알림을 먼저 보내고, 알림을 꺼 둔 학생이면 아래 노란 버튼으로 카톡·문자에 1탭으로 보낼 수 있어요." }),
       el("div", { class: "field" }, [
         el("label", { class: "field-label", text: "보낼 문구" }),
         msgInput,
       ]),
+      fallbackBox,
       sendBtn,
+      shareKakaoBtn,
     ]);
     setTimeout(() => msgInput.focus(), 50);
   }
