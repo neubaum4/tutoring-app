@@ -2107,7 +2107,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=78"></script>
+<script src="./supabase-adapter.js?v=79"></script>
 <script>
 (function() {
   "use strict";
@@ -3354,8 +3354,30 @@
             if (statusSel.value === "checked" || statusSel.value === "stamped") body.stamped = true;
           }
           await api("api/daily-logs/stamp", { method: "POST", body });
+          let toastMsg = "저장했어요.";
+          if (isOwner && statusSel && statusSel.value === "redo" && typeof window.sendStudentRemind === "function") {
+            const targetStudentId = item.student_id || (state.studentDetail && state.studentDetail.student && state.studentDetail.student.id) || state.activeStudentId;
+            if (targetStudentId) {
+              const noteText = noteInput.value.trim();
+              const remindText = noteText
+                ? `'${item.title}' 보완이 필요해요: ${noteText}`
+                : `'${item.title}' 숙제 보완 후 다시 올려 주세요!`;
+              try {
+                const res = await window.sendStudentRemind({
+                  student_id: targetStudentId,
+                  log_date: dateISO,
+                  message: remindText,
+                });
+                toastMsg = (res && res.sent > 0)
+                  ? "🔔 보완 필요로 저장하고 학생에게 알림을 보냈어요!"
+                  : "보완 필요로 저장했어요. (학생이 아직 앱 알림을 안 켜 뒀어요)";
+              } catch (_) {
+                toastMsg = "보완 필요로 저장했어요. (알림 전송에 실패했어요)";
+              }
+            }
+          }
           closeSheet();
-          showToast("저장했어요.");
+          showToast(toastMsg);
           await loadMe(true);
         } catch (err) {
           saveBtn.disabled = false;
