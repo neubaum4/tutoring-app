@@ -2107,7 +2107,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=76"></script>
+<script src="./supabase-adapter.js?v=77"></script>
 <script>
 (function() {
   "use strict";
@@ -2932,11 +2932,17 @@
     localStorage.setItem(THUMB_CACHE_KEY, JSON.stringify(m));
   }
 
-  function openImageLightbox(url, filename) {
+  function openImageLightbox(url, filename, galleryItems, startIdx) {
     const existing = document.getElementById("img-lightbox");
     if (existing) existing.remove();
 
+    const items = (Array.isArray(galleryItems) && galleryItems.length > 0)
+      ? galleryItems
+      : [{ url, filename }];
+    let idx = Math.max(0, Math.min(items.length - 1, Number(startIdx) || 0));
     let scale = 1;
+    const isMulti = items.length > 1;
+
     const overlay = el("div", {
       id: "img-lightbox",
       style: "position:fixed;inset:0;z-index:2000;background:rgba(10,12,16,0.96);display:flex;flex-direction:column;justify-content:space-between;touch-action:pan-x pan-y pinch-zoom;",
@@ -2947,22 +2953,34 @@
       text: "×",
       "aria-label": "닫기",
       style: "position:fixed;top:max(14px, env(safe-area-inset-top));right:14px;z-index:2010;width:40px;height:40px;border-radius:999px;border:none;background:rgba(255,255,255,0.18);color:#FFFFFF;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px);",
-      onClick: () => overlay.remove(),
+      onClick: () => destroy(),
     });
+
+    const counterBadge = isMulti ? el("div", {
+      text: `${idx + 1} / ${items.length}`,
+      style: "position:fixed;top:max(20px, env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2010;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,0.16);color:#FFFFFF;font-size:13px;font-weight:700;letter-spacing:0.02em;backdrop-filter:blur(8px);",
+    }) : null;
 
     const scroller = el("div", {
       style: "flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:center;justify-content:center;padding:56px 12px 84px;touch-action:pan-x pan-y pinch-zoom;",
     });
 
     const img = el("img", {
-      src: url,
+      src: items[idx].url || url,
       alt: "숙제 사진",
-      style: "display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:8px;transition:width 0.18s ease, max-width 0.18s ease, max-height 0.18s ease;touch-action:pan-x pan-y pinch-zoom;cursor:zoom-in;",
+      style: "display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:8px;transition:width 0.18s ease, max-width 0.18s ease, max-height 0.18s ease, opacity 0.16s ease;touch-action:pan-x pan-y pinch-zoom;cursor:zoom-in;",
     });
 
     const pctLabel = el("span", {
       text: "100%",
       style: "min-width:44px;text-align:center;color:#FFFFFF;font-size:13px;font-weight:700;",
+    });
+
+    const saveLink = el("a", {
+      href: items[idx].url || url,
+      download: items[idx].filename || filename || "homework.jpg",
+      text: "저장",
+      style: "margin-left:4px;border:none;background:var(--accent);color:#FFFFFF;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap;",
     });
 
     function applyScale(next) {
@@ -2986,11 +3004,85 @@
       pctLabel.textContent = `${Math.round(scale * 100)}%`;
     }
 
+    const navBtnBase = "position:fixed;top:50%;transform:translateY(-50%);z-index:2010;width:40px;height:40px;border-radius:999px;border:none;background:rgba(255,255,255,0.18);color:#FFFFFF;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px);padding:0 0 2px;";
+    const prevBtn = isMulti ? el("button", {
+      type: "button",
+      text: "‹",
+      "aria-label": "이전 사진",
+      style: `${navBtnBase}left:10px;`,
+      onClick: (e) => { e.stopPropagation(); goTo(idx - 1); },
+    }) : null;
+    const nextBtn = isMulti ? el("button", {
+      type: "button",
+      text: "›",
+      "aria-label": "다음 사진",
+      style: `${navBtnBase}right:10px;`,
+      onClick: (e) => { e.stopPropagation(); goTo(idx + 1); },
+    }) : null;
+
+    function syncNavState() {
+      if (!isMulti) return;
+      if (counterBadge) counterBadge.textContent = `${idx + 1} / ${items.length}`;
+      if (prevBtn) { prevBtn.style.opacity = idx === 0 ? "0.28" : "1"; prevBtn.disabled = idx === 0; }
+      if (nextBtn) { nextBtn.style.opacity = idx === items.length - 1 ? "0.28" : "1"; nextBtn.disabled = idx === items.length - 1; }
+    }
+
+    function goTo(nextIdx) {
+      if (nextIdx < 0 || nextIdx >= items.length || nextIdx === idx) return;
+      idx = nextIdx;
+      const cur = items[idx];
+      applyScale(1);
+      img.style.opacity = "0.4";
+      img.src = cur.url || "";
+      img.onload = () => { img.style.opacity = "1"; };
+      setTimeout(() => { img.style.opacity = "1"; }, 220);
+      saveLink.href = cur.url || "";
+      saveLink.download = cur.filename || "homework.jpg";
+      scroller.scrollTop = 0;
+      scroller.scrollLeft = 0;
+      syncNavState();
+    }
+
+    // Touch swipe left/right when not zoomed in
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let isSwiping = false;
+    scroller.addEventListener("touchstart", (e) => {
+      if (!isMulti || scale > 1.05 || e.touches.length !== 1) { isSwiping = false; return; }
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      isSwiping = true;
+    }, { passive: true });
+    scroller.addEventListener("touchend", (e) => {
+      if (!isSwiping || !isMulti || scale > 1.05) return;
+      isSwiping = false;
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) goTo(idx + 1);
+        else goTo(idx - 1);
+      }
+    }, { passive: true });
+
+    function onKeyDown(e) {
+      if (e.key === "Escape") destroy();
+      else if (e.key === "ArrowLeft" && isMulti) goTo(idx - 1);
+      else if (e.key === "ArrowRight" && isMulti) goTo(idx + 1);
+    }
+    window.addEventListener("keydown", onKeyDown);
+
+    function destroy() {
+      window.removeEventListener("keydown", onKeyDown);
+      overlay.remove();
+    }
+
     img.addEventListener("click", (e) => {
       e.stopPropagation();
       applyScale(scale > 1.05 ? 1 : 2.2);
     });
-    scroller.addEventListener("click", () => overlay.remove());
+    scroller.addEventListener("click", () => destroy());
     scroller.appendChild(img);
 
     const ctrlBtnStyle = "border:none;background:rgba(255,255,255,0.18);color:#FFFFFF;font-size:18px;font-weight:700;width:36px;height:36px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;";
@@ -3000,23 +3092,27 @@
       el("button", { type: "button", text: "−", style: ctrlBtnStyle, "aria-label": "축소", onClick: () => applyScale(scale - 0.6) }),
       pctLabel,
       el("button", { type: "button", text: "+", style: ctrlBtnStyle, "aria-label": "확대", onClick: () => applyScale(scale + 0.6) }),
-      el("a", {
-        href: url,
-        download: filename || "homework.jpg",
-        text: "저장",
-        style: "margin-left:4px;border:none;background:var(--accent);color:#FFFFFF;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap;",
-      }),
+      saveLink,
     ]);
 
+    syncNavState();
     overlay.appendChild(closeBtn);
+    if (counterBadge) overlay.appendChild(counterBadge);
+    if (prevBtn) overlay.appendChild(prevBtn);
+    if (nextBtn) overlay.appendChild(nextBtn);
     overlay.appendChild(scroller);
     overlay.appendChild(bottomBar);
     document.body.appendChild(overlay);
   }
 
-  async function openAttachmentPreview(att, isDaily) {
+  async function openAttachmentPreview(att, isDaily, siblingAtts) {
     if ((att.mime_type || "").startsWith("image/") && att.thumb_url) {
-      openImageLightbox(att.thumb_url, att.filename);
+      const imgAtts = Array.isArray(siblingAtts)
+        ? siblingAtts.filter(a => (a.mime_type || "").startsWith("image/") && a.thumb_url)
+        : [att];
+      const gallery = imgAtts.map(a => ({ url: a.thumb_url, filename: a.filename }));
+      const startIdx = Math.max(0, imgAtts.findIndex(a => a.id === att.id));
+      openImageLightbox(att.thumb_url, att.filename, gallery, startIdx);
       return;
     }
     openSheet("", [el("div", { class: "loading-wrap", style: "padding:24px 0;", text: "파일을 여는 중..." })]);
@@ -3892,7 +3988,7 @@
                 el("button", {
                   type: "button",
                   style: "display:block;width:76px;height:76px;padding:0;border:none;background:transparent;cursor:pointer;",
-                  onClick: () => openAttachmentPreview(att, true),
+                  onClick: () => openAttachmentPreview(att, true, log.attachments),
                 }, [imgEl]),
                 canDelete ? el("button", {
                   type: "button",
