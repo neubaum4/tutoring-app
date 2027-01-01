@@ -2107,7 +2107,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=77"></script>
+<script src="./supabase-adapter.js?v=78"></script>
 <script>
 (function() {
   "use strict";
@@ -2941,6 +2941,7 @@
       : [{ url, filename }];
     let idx = Math.max(0, Math.min(items.length - 1, Number(startIdx) || 0));
     let scale = 1;
+    let rot = 0;
     const isMulti = items.length > 1;
 
     const overlay = el("div", {
@@ -2983,14 +2984,16 @@
       style: "margin-left:4px;border:none;background:var(--accent);color:#FFFFFF;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap;",
     });
 
-    function applyScale(next) {
-      scale = Math.max(1, Math.min(4, next));
+    function applyTransform() {
+      const r = ((rot % 360) + 360) % 360;
+      const isSideways = (r === 90 || r === 270);
       if (scale <= 1.01) {
         scale = 1;
         img.style.width = "auto";
-        img.style.maxWidth = "100%";
-        img.style.maxHeight = "100%";
+        img.style.maxWidth = isSideways ? "82vh" : "100%";
+        img.style.maxHeight = isSideways ? "88vw" : "100%";
         img.style.cursor = "zoom-in";
+        img.style.transform = r ? `rotate(${r}deg)` : "";
         scroller.style.alignItems = "center";
         scroller.style.justifyContent = "center";
       } else {
@@ -2998,10 +3001,16 @@
         img.style.maxHeight = "none";
         img.style.width = `${Math.round(scale * 100)}%`;
         img.style.cursor = "zoom-out";
+        img.style.transform = r ? `rotate(${r}deg)` : "";
         scroller.style.alignItems = "flex-start";
         scroller.style.justifyContent = "flex-start";
       }
       pctLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function applyScale(next) {
+      scale = Math.max(1, Math.min(4, next));
+      applyTransform();
     }
 
     const navBtnBase = "position:fixed;top:50%;transform:translateY(-50%);z-index:2010;width:40px;height:40px;border-radius:999px;border:none;background:rgba(255,255,255,0.18);color:#FFFFFF;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px);padding:0 0 2px;";
@@ -3031,6 +3040,7 @@
       if (nextIdx < 0 || nextIdx >= items.length || nextIdx === idx) return;
       idx = nextIdx;
       const cur = items[idx];
+      rot = 0;
       applyScale(1);
       img.style.opacity = "0.4";
       img.src = cur.url || "";
@@ -3086,12 +3096,22 @@
     scroller.appendChild(img);
 
     const ctrlBtnStyle = "border:none;background:rgba(255,255,255,0.18);color:#FFFFFF;font-size:18px;font-weight:700;width:36px;height:36px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;";
+    const rotateBtn = el("button", {
+      type: "button",
+      style: ctrlBtnStyle,
+      "aria-label": "90도 회전",
+      title: "90도 회전",
+      onClick: () => { rot = (rot + 90) % 360; applyTransform(); },
+    });
+    rotateBtn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>`;
+
     const bottomBar = el("div", {
       style: "position:fixed;bottom:max(18px, env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2010;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(25,31,40,0.82);backdrop-filter:blur(10px);",
     }, [
       el("button", { type: "button", text: "−", style: ctrlBtnStyle, "aria-label": "축소", onClick: () => applyScale(scale - 0.6) }),
       pctLabel,
       el("button", { type: "button", text: "+", style: ctrlBtnStyle, "aria-label": "확대", onClick: () => applyScale(scale + 0.6) }),
+      rotateBtn,
       saveLink,
     ]);
 
