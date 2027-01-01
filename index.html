@@ -2107,7 +2107,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=74"></script>
+<script src="./supabase-adapter.js?v=75"></script>
 <script>
 (function() {
   "use strict";
@@ -3646,6 +3646,66 @@
     return map;
   }
 
+  function openSendRemindSheet(bundle, dateISO) {
+    const st = (bundle && bundle.student) || {};
+    const studentName = st.name || "학생";
+    const yesterday = shiftISO(todayISO(), -1);
+    const defaultMsg = dateISO === yesterday
+      ? "어제자 숙제가 안 올라왔어요."
+      : dateISO === todayISO()
+        ? "오늘 숙제가 아직 안 올라왔어요."
+        : `${formatDateKR(dateISO).replace(/\s*\([^)]*\)/, "")} 숙제가 안 올라왔어요.`;
+
+    const msgInput = el("textarea", {
+      class: "textarea",
+      style: "min-height:84px;",
+      placeholder: "학생에게 보낼 알림 문구를 입력해 주세요.",
+    });
+    msgInput.value = defaultMsg;
+
+    const sendBtn = el("button", {
+      class: "btn-primary",
+      style: "width:100%;border-radius:14px;min-height:44px;",
+      text: `${studentName} 학생에게 알림 보내기`,
+      onClick: async () => {
+        const text = msgInput.value.trim();
+        if (!text) { showToast("알림 문구를 입력해 주세요."); return; }
+        sendBtn.disabled = true;
+        sendBtn.textContent = "보내는 중…";
+        try {
+          if (typeof window.sendStudentRemind !== "function") {
+            throw new Error("알림 기능을 불러오지 못했어요. 새로고침해 주세요.");
+          }
+          const res = await window.sendStudentRemind({
+            student_id: st.id,
+            log_date: dateISO,
+            message: text,
+          });
+          closeSheet();
+          if (res && res.sent > 0) {
+            showToast(`🔔 ${studentName} 학생에게 알림을 보냈어요!`);
+          } else {
+            showToast(`${studentName} 학생이 아직 앱 알림을 켜 두지 않았어요.`);
+          }
+        } catch (err) {
+          sendBtn.disabled = false;
+          sendBtn.textContent = `${studentName} 학생에게 알림 보내기`;
+          showToast(err.message || "알림 전송에 실패했어요.");
+        }
+      },
+    });
+
+    openSheet("학생에게 숙제 알림 보내기", [
+      el("div", { style: "font-size:13px;color:var(--quiet);line-height:1.45;", text: "학생이 홈 화면 앱에서 알림을 켜 두었다면 잠금화면으로 바로 도착해요." }),
+      el("div", { class: "field" }, [
+        el("label", { class: "field-label", text: "보낼 문구" }),
+        msgInput,
+      ]),
+      sendBtn,
+    ]);
+    setTimeout(() => msgInput.focus(), 50);
+  }
+
   function renderDailySection(bundle, isOwner) {
     const wrap = el("div", { class: "stack" });
     const dateISO = state.selectedDate;
@@ -3690,15 +3750,26 @@
           el("span", { class: "progress-big", text: `${stampedCount}` }),
           el("span", { class: "progress-unit", text: `/ ${activeItems.length} 스탬프` }),
         ]),
-        isOwner ? el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;" }, [
+        isOwner ? el("div", { style: "display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end;align-items:center;" }, [
+          (() => {
+            const b = el("button", {
+              class: "btn-secondary",
+              style: "width:34px;min-width:34px;height:34px;min-height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;",
+              "aria-label": "학생에게 알림 보내기",
+              title: "학생에게 알림 보내기",
+              onClick: () => openSendRemindSheet(bundle, dateISO),
+            });
+            b.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
+            return b;
+          })(),
           el("button", {
             class: "btn-secondary",
-            style: "min-height:36px;padding:0 10px;font-size:12.5px;",
+            style: "min-height:34px;height:34px;padding:0 10px;font-size:12.5px;",
             onClick: openDailyItemsSheet,
           }, [icon("book", 14), "기본 숙제"]),
           el("button", {
             class: "btn-primary",
-            style: "min-height:36px;padding:0 12px;font-size:12.5px;",
+            style: "min-height:34px;height:34px;padding:0 11px;font-size:12.5px;",
             onClick: () => openAddDateHomeworkSheet(dateISO),
           }, [icon("plus", 14), "추가 숙제"]),
         ]) : (

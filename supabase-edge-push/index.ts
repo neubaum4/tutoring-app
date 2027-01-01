@@ -94,6 +94,53 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Manual push reminder sent by teacher to a specific student
+    if (reqBody && reqBody.mode === "student_remind") {
+      const studentId = reqBody.student_id ? Number(reqBody.student_id) : null;
+      const customMsg = String(reqBody.message || "").trim();
+      const logDate = String(reqBody.log_date || today);
+      if (!studentId) {
+        return new Response(JSON.stringify({ ok: false, error: "missing_student_id" }), {
+          status: 400,
+          headers: { ...CORS, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: studentSubs, error: sErr } = await sb
+        .from("push_subscriptions")
+        .select("id, user_id, student_id, endpoint, p256dh, auth")
+        .eq("enabled", true)
+        .eq("student_id", studentId);
+      if (sErr) throw sErr;
+
+      const payload = JSON.stringify({
+        title: "과외숙제했나요?",
+        body: customMsg || `${logDate} 숙제가 아직 안 올라왔어요!`,
+        url: "./?tab=daily",
+      });
+
+      let sent = 0;
+      let removed = 0;
+      for (const sub of (studentSubs || [])) {
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            payload
+          );
+          sent++;
+        } catch (err: any) {
+          if (err && (err.statusCode === 404 || err.statusCode === 410)) {
+            await sb.from("push_subscriptions").delete().eq("id", sub.id);
+            removed++;
+          }
+        }
+      }
+      return new Response(
+        JSON.stringify({ ok: true, mode: "student_remind", sent, removed }),
+        { headers: { ...CORS, "Content-Type": "application/json" } }
+      );
+    }
+
     const { data: subs, error: subErr } = await sb
       .from("push_subscriptions")
       .select("id, user_id, student_id, endpoint, p256dh, auth")

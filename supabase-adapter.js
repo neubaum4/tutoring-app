@@ -1260,4 +1260,21 @@
     if (!session || !session.user) mountAuthOverlay();
     else onAuthenticated(session);
   });
+
+  // Expose manual student remind helper for owner UI
+  window.sendStudentRemind = async function ({ student_id, log_date, message }) {
+    const res = await origFetch(`${SUPABASE_URL}/functions/v1/send-homework-reminders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+      body: JSON.stringify({
+        mode: "student_remind",
+        student_id,
+        log_date,
+        message,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "알림 전송에 실패했어요.");
+    return data;
+  };
 })();
