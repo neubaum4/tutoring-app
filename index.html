@@ -2023,6 +2023,80 @@
     color: #03985D !important;
     border: none !important;
   }
+
+  /* Compact spacing + subtle hairline dividers (v74) */
+  .app-shell {
+    gap: 10px !important;
+  }
+  .student-tab {
+    padding: 7px 2px !important;
+  }
+  .seg-btn {
+    padding: 8px 4px !important;
+  }
+  .goal-banner {
+    padding: 10px 14px !important;
+  }
+  .card, .report-card, .grade-card {
+    padding: 14px 16px !important;
+  }
+  .date-nav {
+    padding: 4px 6px !important;
+    gap: 4px !important;
+    border: none !important;
+  }
+  .date-nav .btn-icon {
+    width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+  }
+  .date-nav-center {
+    font-size: 15px !important;
+    gap: 6px !important;
+  }
+  .daily-card {
+    padding: 11px 4px !important;
+    gap: 8px !important;
+    border: none !important;
+    border-radius: 0 !important;
+    border-bottom: 1px solid #F1F3F5 !important;
+    background: #FFFFFF !important;
+  }
+  .daily-card:last-child {
+    border-bottom: none !important;
+  }
+  .daily-head {
+    gap: 10px !important;
+  }
+  .stamp-btn {
+    width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    border-width: 1.5px !important;
+  }
+  .stamp-label {
+    font-size: 10.5px !important;
+  }
+  .daily-title {
+    font-size: 14.5px !important;
+    line-height: 1.25 !important;
+  }
+  .daily-card button.btn-sm,
+  .daily-card .btn-pill,
+  .daily-card .row > button {
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 11px !important;
+    font-size: 12.5px !important;
+  }
+  .stack {
+    gap: 0 !important;
+  }
+  .stack > .card,
+  .stack > .report-card,
+  .stack > .grade-card {
+    margin-bottom: 10px !important;
+  }
 </style>
 </head>
 <body>
@@ -2033,7 +2107,7 @@
 <div id="toast-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-adapter.js?v=73"></script>
+<script src="./supabase-adapter.js?v=74"></script>
 <script>
 (function() {
   "use strict";
