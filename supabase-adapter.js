@@ -964,7 +964,7 @@
           .select("*")
           .eq("stamped", true)
           .order("id", { ascending: false })
-          .limit(30);
+          .limit(150);
 
         if (logsErr) {
           if (renderList) {
@@ -973,10 +973,57 @@
           return;
         }
 
+        const allLogs = logs || [];
+        const allStIds = [...new Set(allLogs.map(r => r.student_id).filter(Boolean))];
+        const [{ data: sts }, { data: allItems }] = allStIds.length > 0
+          ? await Promise.all([
+              sb.from("students").select("id, name").in("id", allStIds),
+              sb.from("daily_items").select("id, student_id, only_date, active").eq("active", true).in("student_id", allStIds),
+            ])
+          : [{ data: [] }, { data: [] }];
+        const stMap = Object.fromEntries((sts || []).map(x => [x.id, x.name]));
+
+        // Group stamped logs by (student_id, log_date) and keep only FULLY completed days
+        const groupsMap = new Map();
+        allLogs.forEach(r => {
+          const key = `${r.student_id}::${r.log_date}`;
+          if (!groupsMap.has(key)) {
+            groupsMap.set(key, {
+              key: `all:${key}`,
+              student_id: r.student_id,
+              log_date: r.log_date,
+              stampedIds: new Set(),
+              maxId: 0,
+              latestAt: null,
+            });
+          }
+          const g = groupsMap.get(key);
+          g.stampedIds.add(r.item_id);
+          const rid = Number(r.id) || 0;
+          if (rid >= g.maxId) {
+            g.maxId = rid;
+            g.latestAt = r.stamped_at || r.updated_at || r.created_at || g.latestAt;
+          }
+        });
+
+        const completedDays = [];
+        groupsMap.forEach(g => {
+          const dueItems = (allItems || []).filter(
+            it => it.student_id === g.student_id && it.active && (!it.only_date || it.only_date === g.log_date)
+          );
+          const total = dueItems.length;
+          if (total === 0) return;
+          const completed = dueItems.filter(it => g.stampedIds.has(it.id)).length;
+          if (completed >= total) {
+            completedDays.push({ ...g, completed, total });
+          }
+        });
+        completedDays.sort((a, b) => b.maxId - a.maxId);
+
         const dismissed = getDismissedIds();
-        const list = (logs || []).filter(r => !dismissed.has(r.id));
+        const list = completedDays.filter(r => !dismissed.has(r.key));
         const seenAt = Number(localStorage.getItem(INBOX_SEEN_KEY) || "0");
-        const newestId = list.reduce((mx, r) => Math.max(mx, Number(r.id) || 0), 0);
+        const newestId = list.reduce((mx, r) => Math.max(mx, r.maxId), 0);
         const dot = document.getElementById("owner-inbox-dot");
         if (dot) dot.classList.toggle("hidden", !(newestId > seenAt && list.length > 0));
 
@@ -995,7 +1042,7 @@
           clearBtn.onclick = (e) => {
             e.stopPropagation();
             const d = getDismissedIds();
-            list.forEach(r => d.add(r.id));
+            list.forEach(r => d.add(r.key));
             saveDismissedIds(d);
             loadOwnerInbox(true);
           };
@@ -1006,35 +1053,24 @@
         if (list.length === 0) {
           const empty = document.createElement("div");
           empty.className = "inbox-empty";
-          empty.textContent = "아직 도착한 숙제 완료 알림이 없어요.";
+          empty.textContent = "아직 숙제를 모두 완료한 알림이 없어요.";
           inboxPopover.appendChild(empty);
           return;
         }
 
-        const stIds = [...new Set(list.map(r => r.student_id))];
-        const itIds = [...new Set(list.map(r => r.item_id))];
-        const [{ data: sts }, { data: its }] = await Promise.all([
-          sb.from("students").select("id, name").in("id", stIds),
-          sb.from("daily_items").select("id, title").in("id", itIds),
-        ]);
-        const stMap = Object.fromEntries((sts || []).map(x => [x.id, x.name]));
-        const itMap = Object.fromEntries((its || []).map(x => [x.id, x.title]));
-
         const body = document.createElement("div");
         body.className = "inbox-list";
         list.forEach(r => {
-          const isUnread = (Number(r.id) || 0) > seenAt;
+          const isUnread = r.maxId > seenAt;
           const wrapRow = document.createElement("div");
           wrapRow.className = "inbox-item-wrap" + (isUnread ? " unread" : "");
           const row = document.createElement("button");
           row.type = "button";
           row.className = "inbox-item";
           const name = stMap[r.student_id] || "학생";
-          const title = itMap[r.item_id] || "숙제";
-          const stampTime = r.stamped_at || r.updated_at || r.created_at;
           row.innerHTML =
-            '<div class="inbox-item-top"><strong>' + name + ' 학생</strong><span>' + formatNotifTime(stampTime) + '</span></div>' +
-            '<div class="inbox-item-desc">' + r.log_date + ' · ' + title + ' 완료</div>';
+            '<div class="inbox-item-top" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;"><strong>' + name + ' 학생</strong><span style="flex-shrink:0;">' + formatNotifTime(r.latestAt) + '</span></div>' +
+            '<div class="inbox-item-desc">' + r.log_date + ' · 숙제 모두 완료! (' + r.completed + '/' + r.total + ')</div>';
           row.onclick = () => {
             inboxPopover.classList.add("hidden");
             if (window.state) {
@@ -1057,7 +1093,7 @@
           delBtn.onclick = (e) => {
             e.stopPropagation();
             const d = getDismissedIds();
-            d.add(r.id);
+            d.add(r.key);
             saveDismissedIds(d);
             wrapRow.remove();
             if (body.children.length === 0) loadOwnerInbox(true);
